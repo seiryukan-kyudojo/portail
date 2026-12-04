@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seiryukan — Documentation kyudo</title>
+<style>
+  :root{--txt:#2b2a27;--txt2:#6b6963;--ligne:#e4e1d8;--fond:#f6f4ef;--carte:#fff;--accent:#7a2e1d;--ok:#2f6b3a;--okf:#e7f1e4;--att:#8a5a0b;--attf:#fbf0dc;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);background:var(--fond);font-size:16px;line-height:1.5}
+  header{background:var(--carte);border-bottom:1px solid var(--ligne);padding:12px 20px;display:flex;align-items:center;gap:12px}
+  header h1{font-size:18px;font-weight:600;margin:0;flex:1}
+  header .qui{font-size:14px;color:var(--txt2)}
+  button,.bouton{font:inherit;font-size:14px;padding:7px 14px;border:1px solid var(--ligne);border-radius:8px;background:var(--carte);color:var(--txt);cursor:pointer;text-decoration:none;display:inline-block;white-space:nowrap}
+  button:hover,.bouton:hover{border-color:var(--txt2)}
+  button.principal{background:var(--accent);border-color:var(--accent);color:#fff}
+  input{font:inherit;padding:9px 12px;border:1px solid var(--ligne);border-radius:8px;width:100%}
+  .cache{display:none!important}
+  /* Connexion */
+  #connexion{max-width:400px;margin:8vh auto;background:var(--carte);border:1px solid var(--ligne);border-radius:12px;padding:28px}
+  #connexion h2{font-size:20px;margin:0 0 6px}
+  #connexion p{color:var(--txt2);font-size:14px;margin:0 0 16px}
+  #connexion label{font-size:14px;display:block;margin:0 0 6px}
+  #connexion .actions{margin-top:14px;display:flex;gap:8px;align-items:center}
+  .msg{font-size:14px;margin-top:12px;color:var(--txt2)}
+  .msg.erreur{color:#a32d2d}
+  #code{letter-spacing:6px;font-size:22px;text-align:center}
+  /* Portail */
+  #portail{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:calc(100vh - 57px)}
+  nav{background:var(--carte);border-right:1px solid var(--ligne);padding:14px 10px}
+  nav .titre-toc{font-size:12px;color:var(--txt2);text-transform:uppercase;letter-spacing:.05em;margin:0 10px 8px}
+  nav a{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;color:var(--txt2);text-decoration:none;font-size:15px;cursor:pointer}
+  nav a.racine{color:var(--txt);font-weight:600;margin-top:8px}
+  nav a.enfant{padding-left:24px}
+  nav a:hover{background:#f0ede6}
+  nav a.actif{background:#ebe6dc;color:var(--txt)}
+  nav a .nb{font-size:12px;color:var(--txt2);font-weight:400}
+  main{padding:22px 28px}
+  main h2{font-size:20px;margin:0 0 4px}
+  main .fil{font-size:13px;color:var(--txt2);margin-bottom:14px}
+  .doc{background:var(--carte);border:1px solid var(--ligne);border-radius:10px;padding:12px 14px;margin-bottom:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .doc .info{flex:1;min-width:200px}
+  .doc .t{font-weight:500}
+  .doc .s{font-size:13px;color:var(--txt2)}
+  .badge{font-size:12px;padding:2px 8px;border-radius:6px}
+  .badge.lecture{background:var(--attf);color:var(--att)}
+  .badge.dl{background:var(--okf);color:var(--ok)}
+  .vide{color:var(--txt2);font-size:15px;padding:20px 0}
+  /* Visionneuse */
+  #visionneuse{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;flex-direction:column;padding:16px;z-index:10}
+  #visionneuse .barre{display:flex;align-items:center;gap:12px;color:#fff;margin-bottom:10px}
+  #visionneuse .barre span{flex:1;font-weight:500}
+  #visionneuse iframe{flex:1;border:0;border-radius:8px;background:#fff;width:100%}
+  @media (max-width:720px){
+    #portail{grid-template-columns:1fr}
+    nav{border-right:0;border-bottom:1px solid var(--ligne)}
+    main{padding:16px}
+    header .qui{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Seiryukan — Documentation kyudo</h1>
+  <span class="qui cache" id="qui"></span>
+  <button class="cache" id="btnDeco">Se déconnecter</button>
+</header>
+
+<p id="chargement" class="vide" style="text-align:center">Chargement…</p>
+
+<!-- Connexion -->
+<section id="connexion" class="cache">
+  <div id="etapeEmail">
+    <h2>Connexion</h2>
+    <p>Indiquez votre adresse e-mail : vous recevrez un code à 6 chiffres.</p>
+    <label for="email">Adresse e-mail</label>
+    <input id="email" type="email" autocomplete="email" placeholder="prenom.nom@exemple.be">
+    <div class="actions"><button class="principal" id="btnCode">Recevoir un code</button></div>
+  </div>
+  <div id="etapeCode" class="cache">
+    <h2>Saisissez votre code</h2>
+    <p id="txtEnvoye"></p>
+    <label for="code">Code reçu par e-mail</label>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+    <div class="actions">
+      <button class="principal" id="btnValider">Se connecter</button>
+      <button id="btnRetour">Changer d'adresse</button>
+    </div>
+  </div>
+  <div class="msg" id="msg"></div>
+</section>
+
+<!-- Portail -->
+<section id="portail" class="cache">
+  <nav id="toc"></nav>
+  <main>
+    <h2 id="titreSection"></h2>
+    <div class="fil" id="fil"></div>
+    <div id="liste"></div>
+  </main>
+</section>
+
+<!-- Visionneuse -->
+<div id="visionneuse" class="cache">
+  <div class="barre"><span id="titreVision"></span><button id="btnFermer">Fermer</button></div>
+  <iframe id="cadre" allow="autoplay; fullscreen" allowfullscreen></iframe>
+</div>
+
+<script>
+  /* ====== À REMPLIR : l'adresse de l'application Web Apps Script (celle qui se termine par /exec, sans /u/1/) ====== */
+  var ADRESSE_SCRIPT = 'https://script.google.com/macros/s/AKfycbxRXYxR_uq61IMIocBBLfUpTiEeUueesGbXxvUoPPlzMMWW_jBiPoWbQmhKwQG76nJhVw/exec';
+  /* ================================================================================================================= */
+
+  var CLE = 'portailKyudoJeton';
+  var jeton = null, donnees = null, courant = null;
+
+  function $(id){ return document.getElementById(id); }
+  function montrer(id, oui){ $(id).classList.toggle('cache', !oui); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function lireJeton(){ try { return localStorage.getItem(CLE); } catch(e){ return null; } }
+  function ecrireJeton(v){ try { v ? localStorage.setItem(CLE, v) : localStorage.removeItem(CLE); } catch(e){} }
+  function message(t, erreur){ $('msg').textContent = t || ''; $('msg').classList.toggle('erreur', !!erreur); }
+  /* Appel au script Google, sans les cookies des comptes Google du navigateur. */
+  function appel(action, params){
+    params = params || {}; params.action = action;
+    return fetch(ADRESSE_SCRIPT, {
+      method: 'POST', credentials: 'omit', redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(params)
+    }).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  function echec(e){
+    if (window.console) console.error(e);
+    montrer('chargement', false);
+    if ($('connexion').classList.contains('cache')) ecranConnexion();
+    message('Le serveur ne répond pas. Vérifiez votre connexion internet et réessayez dans un instant.', true);
+    attente(false);
+  }
+  function attente(oui){ ['btnCode','btnValider'].forEach(function(b){ $(b).disabled = oui; }); }
+
+  /* ---------- Connexion ---------- */
+  function ecranConnexion(){
+    montrer('portail', false); montrer('qui', false); montrer('btnDeco', false);
+    montrer('connexion', true); montrer('etapeEmail', true); montrer('etapeCode', false);
+    message('');
+    $('email').focus();
+  }
+
+  $('btnCode').onclick = function(){
+    var email = $('email').value.trim();
+    if (!email) { message('Indiquez votre adresse e-mail.', true); return; }
+    attente(true); message('Envoi en cours…');
+    appel('demanderCode', { email: email }).then(function(r){
+      attente(false);
+      if (!r.ok) { message(r.message, true); return; }
+      message('');
+      $('txtEnvoye').textContent = r.message;
+      montrer('etapeEmail', false); montrer('etapeCode', true);
+      $('code').value = ''; $('code').focus();
+    }).catch(echec);
+  };
+  $('email').onkeydown = function(e){ if (e.key === 'Enter') $('btnCode').click(); };
+
+  $('btnValider').onclick = function(){
+    var code = $('code').value.replace(/\D/g, '');
+    if (code.length !== 6) { message('Le code compte 6 chiffres.', true); return; }
+    attente(true); message('Vérification…');
+    appel('verifierCode', { email: $('email').value.trim(), code: code }).then(function(r){
+      attente(false);
+      if (!r.ok) { message(r.message, true); return; }
+      jeton = r.jeton; ecrireJeton(jeton); message('');
+      charger();
+    }).catch(echec);
+  };
+  $('code').oninput = function(){ message(''); };
+  $('code').onkeydown = function(e){ if (e.key === 'Enter') $('btnValider').click(); };
+  $('btnRetour').onclick = function(){ montrer('etapeCode', false); montrer('etapeEmail', true); message(''); };
+
+  $('btnDeco').onclick = function(){
+    appel('deconnexion', { jeton: jeton }).catch(function(){});
+    jeton = null; ecrireJeton(null); ecranConnexion();
+  };
+
+  /* ---------- Portail ---------- */
+  function charger(){
+    montrer('connexion', false); montrer('chargement', true);
+    appel('chargerPortail', { jeton: jeton }).then(function(r){
+      montrer('chargement', false);
+      if (!r.ok) { jeton = null; ecrireJeton(null); ecranConnexion(); return; }
+      donnees = r;
+      montrer('connexion', false); montrer('portail', true);
+      $('qui').textContent = r.nom; montrer('qui', true); montrer('btnDeco', true);
+      dessinerToc();
+      var premier = racines()[0];
+      if (premier) choisir(premier.code);
+      else {
+        $('titreSection').textContent = ''; $('fil').textContent = '';
+        $('liste').innerHTML = '<div class="vide">Aucun document n\'est disponible pour vous pour le moment.</div>';
+      }
+    }).catch(echec);
+  }
+
+  function trier(a, b){ return (a.ordre - b.ordre) || a.titre.localeCompare(b.titre, 'fr'); }
+  function codes(){ var s = {}; donnees.toc.forEach(function(t){ s[t.code] = t; }); return s; }
+  function docsDe(code){ return donnees.docs.filter(function(d){ return d.sujets.indexOf(code) >= 0; }); }
+  /* Nombre de documents visibles dans une section et ses sous-sections (une section vide est masquée). */
+  function total(code, profondeur){
+    profondeur = profondeur || 0;
+    if (profondeur > 10) return 0;
+    var n = docsDe(code).length;
+    donnees.toc.forEach(function(t){ if (t.parent === code && t.code !== code) n += total(t.code, profondeur + 1); });
+    return n;
+  }
+  function racines(){ var c = codes(); return donnees.toc.filter(function(t){ return (!t.parent || !c[t.parent]) && total(t.code) > 0; }).sort(trier); }
+  function enfants(code){ return donnees.toc.filter(function(t){ return t.parent === code && t.code !== code && total(t.code) > 0; }).sort(trier); }
+
+  function lienToc(t, classe){
+    var n = docsDe(t.code).length;
+    return '<a class="' + classe + '" data-code="' + esc(t.code) + '"><span>' + esc(t.titre) + '</span>' +
+           (n ? '<span class="nb">' + n + '</span>' : '') + '</a>';
+  }
+
+  function dessinerToc(){
+    var h = '<div class="titre-toc">Table des matières</div>';
+    racines().forEach(function(r){
+      h += lienToc(r, 'racine');
+      enfants(r.code).forEach(function(e){
+        h += lienToc(e, 'enfant');
+        enfants(e.code).forEach(function(f){ h += lienToc(f, 'enfant'); });
+      });
+    });
+    $('toc').innerHTML = h;
+    Array.prototype.forEach.call($('toc').querySelectorAll('a'), function(a){
+      a.onclick = function(){ choisir(a.getAttribute('data-code')); };
+    });
+  }
+
+  function choisir(code){
+    /* Section sans document propre (seulement des sous-sections) : on ouvre sa première sous-section. */
+    if (!docsDe(code).length) {
+      var sous = enfants(code);
+      if (sous.length) { choisir(sous[0].code); return; }
+    }
+    courant = code;
+    var c = codes(), t = c[code];
+    Array.prototype.forEach.call($('toc').querySelectorAll('a'), function(a){
+      a.classList.toggle('actif', a.getAttribute('data-code') === code);
+    });
+    $('titreSection').textContent = t.titre;
+    var fil = [], p = c[t.parent];
+    while (p) { fil.unshift(p.titre); p = c[p.parent]; }
+    $('fil').textContent = fil.length ? fil.join(' › ') + ' › ' + t.titre : '';
+
+    var docs = docsDe(code);
+    if (!docs.length) { $('liste').innerHTML = '<div class="vide">Aucun document disponible dans cette section pour le moment.</div>'; return; }
+    $('liste').innerHTML = docs.map(function(d, i){
+      var badge = d.externe ? '' : (d.telechargement
+        ? '<span class="badge dl">Téléchargeable</span>'
+        : '<span class="badge lecture">Lecture seule</span>');
+      var boutons = '';
+      if (d.voir) boutons += '<button data-voir="' + i + '">Voir</button> ';
+      if (d.ouvrir) boutons += '<a class="bouton" target="_blank" rel="noopener" href="' + esc(d.ouvrir) + '">' +
+                               (d.externe ? 'Ouvrir le lien' : 'Ouvrir / télécharger') + '</a>';
+      var sous = [d.type, d.remarque].filter(Boolean).map(esc).join(' · ');
+      return '<div class="doc"><div class="info"><div class="t">' + esc(d.titre) + '</div>' +
+             (sous ? '<div class="s">' + sous + '</div>' : '') + '</div>' + badge + boutons + '</div>';
+    }).join('');
+    Array.prototype.forEach.call($('liste').querySelectorAll('[data-voir]'), function(b){
+      b.onclick = function(){ var d = docs[Number(b.getAttribute('data-voir'))]; voir(d); };
+    });
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- Visionneuse ---------- */
+  function voir(d){
+    $('titreVision').textContent = d.titre;
+    $('cadre').src = d.voir;
+    montrer('visionneuse', true);
+  }
+  $('btnFermer').onclick = function(){ $('cadre').src = 'about:blank'; montrer('visionneuse', false); };
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') $('btnFermer').click(); });
+
+  /* ---------- Démarrage ---------- */
+  if (ADRESSE_SCRIPT.indexOf('/exec') < 0) {
+    montrer('chargement', false); ecranConnexion();
+    message('Configuration incomplète : l\'adresse du script n\'est pas renseignée dans index.html.', true);
+  } else {
+    jeton = lireJeton();
+    if (jeton) charger(); else { montrer('chargement', false); ecranConnexion(); }
+  }
+</script>
+</body>
+</html>
