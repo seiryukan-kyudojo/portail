@@ -37,6 +37,17 @@
   nav a .nb{font-size:12px;color:var(--txt2);font-weight:400}
   main{padding:22px 28px}
   main h2{font-size:20px;margin:0 0 4px}
+  .entete{display:flex;align-items:flex-start;gap:12px}
+  .entete .titres{flex:1;min-width:0}
+  .tri{font-size:13px;color:var(--txt2);display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .tri select{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--ligne);border-radius:8px;background:var(--carte);color:var(--txt)}
+  #nouveautes{background:#fbf6ea;border-bottom:1px solid var(--ligne);padding:12px 20px}
+  #nouveautes .tn{font-size:14px;font-weight:600;margin:0 0 6px}
+  #nouveautes ul{margin:0;padding-left:18px;font-size:14px}
+  #nouveautes li{margin:2px 0}
+  #nouveautes a{color:var(--txt);cursor:pointer;text-decoration:underline;text-decoration-color:var(--ligne)}
+  #nouveautes a:hover{text-decoration-color:var(--txt2)}
+  #nouveautes .q{color:var(--txt2)}
   main .fil{font-size:13px;color:var(--txt2);margin-bottom:14px}
   .doc{background:var(--carte);border:1px solid var(--ligne);border-radius:10px;padding:12px 14px;margin-bottom:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
   .doc .info{flex:1;min-width:200px}
@@ -56,6 +67,7 @@
     nav{border-right:0;border-bottom:1px solid var(--ligne)}
     main{padding:16px}
     header .qui{display:none}
+    .entete{flex-direction:column;gap:6px}
   }
 </style>
 </head>
@@ -92,11 +104,27 @@
 </section>
 
 <!-- Portail -->
+<!-- Derniers ajouts -->
+<section id="nouveautes" class="cache">
+  <div class="tn">Derniers ajouts</div>
+  <ul id="listeNouveautes"></ul>
+</section>
+
 <section id="portail" class="cache">
   <nav id="toc"></nav>
   <main>
-    <h2 id="titreSection"></h2>
-    <div class="fil" id="fil"></div>
+    <div class="entete">
+      <div class="titres">
+        <h2 id="titreSection"></h2>
+        <div class="fil" id="fil"></div>
+      </div>
+      <label class="tri" id="blocTri">Trier par :
+        <select id="tri">
+          <option value="recent">Plus récent</option>
+          <option value="az">A–Z</option>
+        </select>
+      </label>
+    </div>
     <div id="liste"></div>
   </main>
 </section>
@@ -113,6 +141,9 @@
   /* ================================================================================================================= */
 
   var CLE = 'portailKyudoJeton';
+  var CLE_TRI = 'portailKyudoTri';
+  var NB_NOUVEAUTES = 5;      /* nombre maximum de lignes dans « Derniers ajouts » */
+  var JOURS_NOUVEAUTES = 30;  /* un document reste dans « Derniers ajouts » pendant ce nombre de jours */
   var jeton = null, donnees = null, courant = null;
 
   function $(id){ return document.getElementById(id); }
@@ -141,7 +172,7 @@
 
   /* ---------- Connexion ---------- */
   function ecranConnexion(){
-    montrer('portail', false); montrer('qui', false); montrer('btnDeco', false);
+    montrer('nouveautes', false); montrer('portail', false); montrer('qui', false); montrer('btnDeco', false);
     montrer('connexion', true); montrer('etapeEmail', true); montrer('etapeCode', false);
     message('');
     $('email').focus();
@@ -192,6 +223,7 @@
       montrer('connexion', false); montrer('portail', true);
       $('qui').textContent = r.nom; montrer('qui', true); montrer('btnDeco', true);
       dessinerToc();
+      dessinerNouveautes();
       var premier = racines()[0];
       if (premier) choisir(premier.code);
       else {
@@ -232,15 +264,15 @@
     });
     $('toc').innerHTML = h;
     Array.prototype.forEach.call($('toc').querySelectorAll('a'), function(a){
-      a.onclick = function(){ choisir(a.getAttribute('data-code')); };
+      a.onclick = function(){ choisir(a.getAttribute('data-code'), true); };
     });
   }
 
-  function choisir(code){
+  function choisir(code, defiler){
     /* Section sans document propre (seulement des sous-sections) : on ouvre sa première sous-section. */
     if (!docsDe(code).length) {
       var sous = enfants(code);
-      if (sous.length) { choisir(sous[0].code); return; }
+      if (sous.length) { choisir(sous[0].code, defiler); return; }
     }
     courant = code;
     var c = codes(), t = c[code];
@@ -252,7 +284,7 @@
     while (p) { fil.unshift(p.titre); p = c[p.parent]; }
     $('fil').textContent = fil.length ? fil.join(' › ') + ' › ' + t.titre : '';
 
-    var docs = docsDe(code);
+    var docs = trierDocs(docsDe(code));
     if (!docs.length) { $('liste').innerHTML = '<div class="vide">Aucun document disponible dans cette section pour le moment.</div>'; return; }
     $('liste').innerHTML = docs.map(function(d, i){
       var badge = d.externe ? '' : (d.telechargement
@@ -262,14 +294,62 @@
       if (d.voir) boutons += '<button data-voir="' + i + '">Voir</button> ';
       if (d.ouvrir) boutons += '<a class="bouton" target="_blank" rel="noopener" href="' + esc(d.ouvrir) + '">' +
                                (d.externe ? 'Ouvrir le lien' : 'Ouvrir / télécharger') + '</a>';
-      var sous = [d.type, d.remarque].filter(Boolean).map(esc).join(' · ');
+      var sous = [d.type, d.ajoute ? 'Ajouté le ' + dateFr(d.ajoute) : '', d.remarque].filter(Boolean).map(esc).join(' · ');
       return '<div class="doc"><div class="info"><div class="t">' + esc(d.titre) + '</div>' +
              (sous ? '<div class="s">' + sous + '</div>' : '') + '</div>' + badge + boutons + '</div>';
     }).join('');
     Array.prototype.forEach.call($('liste').querySelectorAll('[data-voir]'), function(b){
       b.onclick = function(){ var d = docs[Number(b.getAttribute('data-voir'))]; voir(d); };
     });
-    window.scrollTo(0, 0);
+    /* Sur téléphone, la liste est sous la table des matières : on y descend après un clic. */
+    if (defiler && window.innerWidth <= 720) document.querySelector('main').scrollIntoView({ behavior: 'smooth' });
+    else window.scrollTo(0, 0);
+  }
+
+  /* ---------- Tri et derniers ajouts ---------- */
+  function dateFr(iso){ var p = String(iso).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+  function modeTri(){ try { return localStorage.getItem(CLE_TRI) || 'recent'; } catch(e){ return 'recent'; } }
+  function trierDocs(docs){
+    var mode = modeTri();
+    return docs.slice().sort(function(a, b){
+      if (mode === 'recent' && a.ajoute !== b.ajoute) {
+        if (!a.ajoute) return 1;            /* sans date : en bas */
+        if (!b.ajoute) return -1;
+        return a.ajoute < b.ajoute ? 1 : -1;
+      }
+      return a.titre.localeCompare(b.titre, 'fr', { numeric: true, sensitivity: 'base' });
+    });
+  }
+  $('tri').value = modeTri();
+  $('tri').onchange = function(){
+    try { localStorage.setItem(CLE_TRI, $('tri').value); } catch(e){}
+    if (courant) choisir(courant);
+  };
+
+  function cheminSection(code){
+    var c = codes(), t = c[code], noms = [];
+    while (t) { noms.unshift(t.titre); t = c[t.parent]; }
+    return noms.join(' › ');
+  }
+  function dessinerNouveautes(){
+    var c = codes(), limite = new Date(Date.now() - JOURS_NOUVEAUTES * 864e5).toISOString().slice(0, 10);
+    var recents = donnees.docs
+      .filter(function(d){ return d.ajoute && d.ajoute >= limite && d.sujets.some(function(s){ return c[s]; }); })
+      .sort(function(a, b){ return a.ajoute < b.ajoute ? 1 : a.ajoute > b.ajoute ? -1 : 0; })
+      .slice(0, NB_NOUVEAUTES);
+    if (!recents.length) { montrer('nouveautes', false); return; }
+    $('listeNouveautes').innerHTML = recents.map(function(d, i){
+      var section = d.sujets.filter(function(s){ return c[s]; })[0];
+      return '<li>' + esc(dateFr(d.ajoute)) + ' — <a data-i="' + i + '">« ' + esc(d.titre) + ' »</a>' +
+             ' <span class="q">dans ' + esc(cheminSection(section)) + '</span></li>';
+    }).join('');
+    Array.prototype.forEach.call($('listeNouveautes').querySelectorAll('a'), function(a){
+      a.onclick = function(){
+        var d = recents[Number(a.getAttribute('data-i'))];
+        choisir(d.sujets.filter(function(s){ return c[s]; })[0], true);
+      };
+    });
+    montrer('nouveautes', true);
   }
 
   /* ---------- Visionneuse ---------- */
