@@ -30,8 +30,15 @@
   nav{background:var(--carte);border-right:1px solid var(--ligne);padding:14px 10px}
   nav .titre-toc{font-size:12px;color:var(--txt2);text-transform:uppercase;letter-spacing:.05em;margin:0 10px 8px}
   nav a{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;color:var(--txt2);text-decoration:none;font-size:15px;cursor:pointer}
-  nav a.racine{color:var(--txt);font-weight:600;margin-top:8px}
-  nav a.enfant{padding-left:24px}
+  nav a.racine{color:var(--txt);font-weight:600;flex:1;min-width:0;padding-left:4px}
+  nav a.enfant{padding-left:38px}
+  nav .ligne-racine{display:flex;align-items:center;margin-top:8px}
+  nav .groupe.ferme .enfants{display:none}
+  button.chevron{border:0;background:none;padding:0;width:24px;height:24px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;color:var(--txt2);cursor:pointer}
+  button.chevron:hover{background:#f0ede6}
+  span.chevron{width:24px;flex:none}
+  .chevron svg,#btnNouveautes svg{transition:transform .15s}
+  .ferme > .ligne-racine .chevron svg,#nouveautes.ferme #btnNouveautes svg{transform:rotate(-90deg)}
   nav a:hover{background:#f0ede6}
   nav a.actif{background:#ebe6dc;color:var(--txt)}
   nav a .nb{font-size:12px;color:var(--txt2);font-weight:400}
@@ -43,6 +50,12 @@
   .tri select{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--ligne);border-radius:8px;background:var(--carte);color:var(--txt)}
   #nouveautes{background:#fbf6ea;border-bottom:1px solid var(--ligne);padding:12px 20px}
   #nouveautes .tn{font-size:14px;font-weight:600;margin:0 0 6px}
+  button#btnNouveautes{border:0;background:none;padding:2px 6px 2px 0;display:inline-flex;align-items:center;gap:6px;color:var(--txt);cursor:pointer;border-radius:6px}
+  button#btnNouveautes:hover{background:#f3ebd6}
+  #nouveautes.ferme{padding-top:8px;padding-bottom:8px}
+  #nouveautes.ferme .tn{margin:0}
+  #nouveautes.ferme ul{display:none}
+  #nouveautes:not(.ferme) #nbNouveautes{display:none}
   #nouveautes ul{margin:0;padding-left:18px;font-size:14px}
   #nouveautes li{margin:2px 0}
   #nouveautes a{color:var(--txt);cursor:pointer;text-decoration:underline;text-decoration-color:var(--ligne)}
@@ -106,7 +119,10 @@
 <!-- Portail -->
 <!-- Derniers ajouts -->
 <section id="nouveautes" class="cache">
-  <div class="tn">Derniers ajouts</div>
+  <button class="tn" id="btnNouveautes" aria-expanded="true" aria-controls="listeNouveautes" title="Afficher ou masquer les derniers ajouts">
+    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Derniers ajouts <span class="q" id="nbNouveautes"></span>
+  </button>
   <ul id="listeNouveautes"></ul>
 </section>
 
@@ -142,6 +158,11 @@
 
   var CLE = 'portailKyudoJeton';
   var CLE_TRI = 'portailKyudoTri';
+  var CLE_NOUV_FERME = 'portailKyudoNouveautesFermees';
+  var CLE_TOC_FERMES = 'portailKyudoRubriquesFermees';
+  var CHEVRON = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function lireReglage(cle, defaut){ try { var v = localStorage.getItem(cle); return v === null ? defaut : JSON.parse(v); } catch(e){ return defaut; } }
+  function ecrireReglage(cle, v){ try { localStorage.setItem(cle, JSON.stringify(v)); } catch(e){} }
   var NB_NOUVEAUTES = 5;      /* nombre maximum de lignes dans « Derniers ajouts » */
   var JOURS_NOUVEAUTES = 30;  /* un document reste dans « Derniers ajouts » pendant ce nombre de jours */
   var jeton = null, donnees = null, courant = null;
@@ -254,18 +275,46 @@
   }
 
   function dessinerToc(){
+    var fermes = lireReglage(CLE_TOC_FERMES, []);
     var h = '<div class="titre-toc">Table des matières</div>';
     racines().forEach(function(r){
-      h += lienToc(r, 'racine');
-      enfants(r.code).forEach(function(e){
-        h += lienToc(e, 'enfant');
-        enfants(e.code).forEach(function(f){ h += lienToc(f, 'enfant'); });
-      });
+      var sous = enfants(r.code);
+      var ferme = sous.length > 0 && fermes.indexOf(r.code) >= 0;
+      h += '<div class="groupe' + (ferme ? ' ferme' : '') + '" data-groupe="' + esc(r.code) + '"><div class="ligne-racine">';
+      h += sous.length
+        ? '<button class="chevron" data-bascule="' + esc(r.code) + '" aria-expanded="' + !ferme + '" title="Replier ou déplier">' + CHEVRON + '</button>'
+        : '<span class="chevron"></span>';
+      h += lienToc(r, 'racine') + '</div>';
+      if (sous.length) {
+        h += '<div class="enfants">';
+        sous.forEach(function(e){
+          h += lienToc(e, 'enfant');
+          enfants(e.code).forEach(function(f){ h += lienToc(f, 'enfant'); });
+        });
+        h += '</div>';
+      }
+      h += '</div>';
     });
     $('toc').innerHTML = h;
     Array.prototype.forEach.call($('toc').querySelectorAll('a'), function(a){
       a.onclick = function(){ choisir(a.getAttribute('data-code'), true); };
     });
+    Array.prototype.forEach.call($('toc').querySelectorAll('button[data-bascule]'), function(b){
+      b.onclick = function(){ basculerRubrique(b.getAttribute('data-bascule')); };
+    });
+  }
+
+  /* Replie ou déplie une rubrique principale (ouvrir : true / false pour forcer). Le choix est retenu sur l'appareil. */
+  function basculerRubrique(code, ouvrir){
+    var g = null;
+    Array.prototype.forEach.call($('toc').querySelectorAll('[data-groupe]'), function(x){ if (x.getAttribute('data-groupe') === code) g = x; });
+    if (!g || !g.querySelector('.enfants')) return;
+    var fermer = (ouvrir === undefined) ? !g.classList.contains('ferme') : !ouvrir;
+    g.classList.toggle('ferme', fermer);
+    g.querySelector('button.chevron').setAttribute('aria-expanded', String(!fermer));
+    var fermes = lireReglage(CLE_TOC_FERMES, []).filter(function(c){ return c !== code; });
+    if (fermer) fermes.push(code);
+    ecrireReglage(CLE_TOC_FERMES, fermes);
   }
 
   function choisir(code, defiler){
@@ -276,6 +325,9 @@
     }
     courant = code;
     var c = codes(), t = c[code];
+    var racine = t;
+    while (racine && racine.parent && c[racine.parent]) racine = c[racine.parent];
+    if (racine && racine.code !== code) basculerRubrique(racine.code, true);
     Array.prototype.forEach.call($('toc').querySelectorAll('a'), function(a){
       a.classList.toggle('actif', a.getAttribute('data-code') === code);
     });
@@ -349,8 +401,20 @@
         choisir(d.sujets.filter(function(s){ return c[s]; })[0], true);
       };
     });
+    $('nbNouveautes').textContent = '(' + recents.length + ')';
+    appliquerEtatNouveautes();
     montrer('nouveautes', true);
   }
+
+  function appliquerEtatNouveautes(){
+    var ferme = lireReglage(CLE_NOUV_FERME, false) === true;
+    $('nouveautes').classList.toggle('ferme', ferme);
+    $('btnNouveautes').setAttribute('aria-expanded', String(!ferme));
+  }
+  $('btnNouveautes').onclick = function(){
+    ecrireReglage(CLE_NOUV_FERME, !(lireReglage(CLE_NOUV_FERME, false) === true));
+    appliquerEtatNouveautes();
+  };
 
   /* ---------- Visionneuse ---------- */
   function voir(d){
