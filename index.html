@@ -445,17 +445,27 @@ var AVERTISSEMENTS = {
 
 /* Résultats des shinsa (onglet Shinsa) : un encadré par session, notre dojo en tête de liste. */
 var NOTRE_DOJO = 'seiryukan', resultatsShinsa = null;
+/* Une ligne « Résultats du shinsa du … » dans Derniers ajouts, d'après la colonne « Ajouté le ». */
+function annoncesShinsa(){
+var section = (donnees.toc.filter(function(t){ return /shinsa/i.test(t.titre); })[0] || {}).code;
+if (!section || !resultatsShinsa) return [];
+var parDate = {};
+resultatsShinsa.forEach(function(r){ if (r.ajoute && (!parDate[r.date] || r.ajoute > parDate[r.date])) parDate[r.date] = r.ajoute; });
+return Object.keys(parDate).map(function(d){
+return { titre: 'Résultats du shinsa' + (d ? ' du ' + dateLongue(d) : ''), ajoute: parDate[d], sujets: [section] };
+});
+}
 function dateLongue(iso){ var p = String(iso).split('-'); return p.length === 3 ? Number(p[2]) + ' ' + MOIS_FR[Number(p[1]) - 1] + ' ' + p[0] : iso; }
 function afficherShinsa(liste){
 var sessions = {};
 (liste || []).forEach(function(r){ (sessions[r.date] = sessions[r.date] || []).push(r); });
-var dates = Object.keys(sessions).sort().reverse();
-if (!dates.length) return '<div class="vide">Cette section arrive bientôt.</div>';
+var dates = Object.keys(sessions).sort().reverse(); /* sans date : en dernier */
+if (!dates.length) return '';
 var notre = function(r){ return String(r.dojo).toLowerCase().indexOf(NOTRE_DOJO) >= 0 ? 0 : 1; };
 return dates.map(function(d){
 var lignes = sessions[d].map(function(r, i){ return { r: r, i: i }; })
 .sort(function(a, b){ return (notre(a.r) - notre(b.r)) || (notre(a.r) ? String(a.r.dojo).localeCompare(String(b.r.dojo), 'fr') : 0) || (a.i - b.i); });
-return '<div class="shinsa"><h3>Shinsa du ' + esc(dateLongue(d)) + '</h3><ul>' + lignes.map(function(x){
+return '<div class="shinsa"><h3>' + (d ? 'Shinsa du ' + esc(dateLongue(d)) : 'Shinsa (date à préciser)') + '</h3><ul>' + lignes.map(function(x){
 return '<li><span class="nom">' + esc(x.r.nom) + '</span><span class="grade">' + esc(x.r.grade) + '</span><span class="dojo">' + esc(x.r.dojo) + '</span></li>';
 }).join('') + '</ul></div>';
 }).join('');
@@ -480,13 +490,10 @@ $('titreSection').textContent = t.titre;
 var docs = epinglesEnTete(trierDocs(docsDe(code)));
 var texteNote = AVERTISSEMENTS[code] || AVERTISSEMENTS[String(t.titre).trim().toLowerCase()];
 var note = texteNote ? '<div class="avertissement">' + esc(texteNote) + '</div>' : '';
-if (String(t.titre).trim().toLowerCase() === 'résultats des shinsa' && !docs.length) {
-$('titreSection').textContent = t.titre; montrer('blocTri', false);
-$('liste').innerHTML = note + afficherShinsa(resultatsShinsa); return;
-}
+if (/shinsa/i.test(t.titre)) note += afficherShinsa(resultatsShinsa); /* résultats en texte, au-dessus des documents éventuels */
 if (!docs.length && t.parent === CODE_VIE && !note) { pageAttente(t.titre); return; }
 montrer('blocTri', docs.length > 0);
-if (!docs.length) { $('liste').innerHTML = note + '<div class="vide">Aucun document disponible dans cette section pour le moment.</div>'; return; }
+if (!docs.length) { $('liste').innerHTML = note || '<div class="vide">Aucun document disponible dans cette section pour le moment.</div>'; return; }
 $('liste').innerHTML = note + docs.map(function(d, i){
 var badge = (d.externe || d.telechargement) ? '' : '<span class="badge lecture">Lecture seule</span>';
 var boutons = '';
@@ -565,7 +572,7 @@ return noms.join(' › ');
 }
 function dessinerNouveautes(){
 var c = codes(), limite = new Date(Date.now() - JOURS_NOUVEAUTES * 864e5).toISOString().slice(0, 10);
-var recents = donnees.docs
+var recents = donnees.docs.concat(annoncesShinsa())
 .filter(function(d){ return d.ajoute && d.ajoute >= limite && d.sujets.some(function(s){ return c[s]; }); })
 .sort(function(a, b){ return a.ajoute < b.ajoute ? 1 : a.ajoute > b.ajoute ? -1 : 0; })
 .slice(0, window.innerWidth <= 720 ? NB_NOUVEAUTES_TEL : 80);
