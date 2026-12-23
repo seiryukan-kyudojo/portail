@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>À regarder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calme, personnel, une liste qu'on a plaisir à ouvrir le soir
+   IDEA: les étagères d'un vidéoclub, chaque titre une jaquette avec son résumé
+   PICTURE: les affiches elles-mêmes, en grand, alignées par étagère
+   COLOUR and TYPE: papier blanc, encre, rouge ticket de cinéma ; Archivo + Inter
+   LAYOUT: étagères empilées (à classer, moi, mon compagnon, à deux), cartes en grille */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f7f6f3,#121115);--card:light-dark(#ffffff,#1c1b20);
+  --ink:light-dark(#1a1a1f,#efebe5);--muted:light-dark(#5f5d66,#a9a5ae);
+  --line:light-dark(#e4e1db,#2c2a31);--accent:light-dark(#c8102e,#ff5c70);
+  --accent-soft:light-dark(#fbe5e8,#3a1d24);--shadow:light-dark(0 1px 2px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.4))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{font-family:Archivo,Inter,system-ui,sans-serif;margin:0;text-wrap:balance}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:clamp(28px,5vw,56px) 0 8px}
+header h1{font-size:clamp(34px,6vw,52px);font-weight:800;line-height:1.05;letter-spacing:-.01em}
+header h1 span{color:var(--accent)}
+.count{color:var(--muted);margin:10px 0 0;font-size:16px}
+</style>
+<header class="wrap">
+  <h1>À regarder<span>.</span></h1>
+  <p class="count" id="count"></p>
+</header>
+
+<style>
+.shelf{padding:28px 0 8px}
+.shelf-head{display:flex;align-items:baseline;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:18px}
+.shelf-head h2{font-size:24px;font-weight:800}
+.shelf-head .n{font-size:14px;color:var(--muted);font-weight:500}
+.shelf.todo .shelf-head{border-color:var(--accent)}
+.shelf.todo .shelf-head h2{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px}
+.empty{color:var(--muted);font-size:15px;padding:6px 0 18px;margin:0}
+.card{display:grid;grid-template-columns:118px minmax(0,1fr);gap:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow)}
+.poster{display:block;aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--line);position:relative}
+.poster img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .4s}
+.poster img.ok{opacity:1}
+.ph{position:absolute;inset:0;display:flex;align-items:flex-end;padding:10px;overflow-wrap:anywhere;font:800 14px/1.1 Archivo,Inter,sans-serif;color:#fff;background:linear-gradient(160deg,var(--accent),#3b1020)}
+.poster.has-img .ph{display:none}
+.body{display:flex;flex-direction:column;gap:6px;padding:2px 2px 2px 0}
+.title{font-weight:600;font-size:17px;line-height:1.25;margin:0}
+.meta{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.meta b{font-weight:600;color:var(--ink)}
+.soon{background:var(--accent-soft);color:var(--accent);font-weight:600;border-radius:99px;padding:1px 9px;white-space:nowrap}
+.sum{font-size:14.5px;line-height:1.45;margin:2px 0 0}
+.note{font-size:13px;color:var(--muted);font-style:italic;margin:0}
+.card{grid-template-rows:1fr auto}.poster{align-self:start}
+.move{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-self:end;padding-top:10px;border-top:1px solid var(--line)}
+.move button{font:500 13px/1 Inter,system-ui,sans-serif;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:99px;padding:0 12px;min-height:32px;cursor:pointer}
+.move button:hover{border-color:var(--ink);color:var(--ink)}
+.move button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.move button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:420px){.card{grid-template-columns:96px minmax(0,1fr);gap:12px}}
+</style>
+<main class="wrap" id="shelves"></main>
+
+<style>
+footer{padding:40px 0 48px;color:var(--muted);font-size:13px}
+footer a{color:inherit}
+</style>
+<footer class="wrap">
+  Affiches : <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze.com</a> (licence CC BY-SA 4.0). Cliquer sur une affiche ouvre la fiche du titre.
+</footer>
+
+<script>
+{
+const TITRES = [
+  {id:"sonnental", tvmaze:96076, titre:"Sonnental", annee:"2027", sortie:"Sortie prévue en mars 2027", episodes:"6 épisodes",
+   resume:"Une profileuse retourne dans sa ville natale pour enquêter sur un meurtre sordide. Les crimes suivants reprennent les contes cruels de Pierre l’ébouriffé, le livre pour enfants allemand.",
+   note:"mini série copie contes de fées allemand créateurs de Dark"},
+  {id:"kiss-me-first", tvmaze:11635, titre:"Kiss Me First", annee:"2018", episodes:"6 épisodes",
+   resume:"Leila, 17 ans, se réfugie dans un paradis virtuel secret caché au cœur d’un jeu en ligne. Elle y rencontre Tess, mais ce refuge et son créateur cachent quelque chose de bien plus sombre.",
+   note:"mini série du kiff pour Isa"},
+  {id:"smoking-supermarket", tvmaze:89905, titre:"Smoking Behind the Supermarket with You", annee:"2026", episodes:"12 épisodes",
+   resume:"Sasaki, employé de bureau épuisé, ne tient que grâce à ses cigarettes et au sourire de la caissière de son supermarché. Un soir, une jeune femme percée l’invite à fumer derrière le magasin.",
+   note:"anime seinen"},
+  {id:"akane-banashi", tvmaze:91104, titre:"Akane-banashi", annee:"2026", episodes:"12 épisodes", extra:"saison 2 en janvier 2027",
+   resume:"Enfant, Akane voit la carrière de son père, conteur de rakugo (art du récit comique japonais), brisée en plein examen. Lycéenne, elle se lance à son tour pour atteindre le rang de maître.",
+   note:"animé recommandé par Yuzu"},
+  {id:"beforeigners", tvmaze:37671, titre:"Beforeigners", annee:"2019", episodes:"2 saisons, 12 épisodes",
+   resume:"Des gens de l’âge de pierre, de l’ère viking et du XIXe siècle surgissent de la mer à Oslo. Des années plus tard, un policier fait équipe avec la première policière d’origine viking pour élucider un meurtre.",
+   note:""},
+  {id:"heaven-belfast", tvmaze:76004, titre:"How to Get to Heaven from Belfast", annee:"2026", episodes:"8 épisodes",
+   resume:"Trois amies d’enfance enquêtent sur la mort suspecte d’une ancienne camarade à travers l’Irlande, tout en gardant un lourd secret. Par la créatrice de Derry Girls.",
+   note:""},
+  {id:"dept-q", tvmaze:68408, titre:"Dept. Q", annee:"2025", episodes:"1 saison, 9 épisodes",
+   resume:"À Édimbourg, un inspecteur brillant mais odieux est relégué au sous-sol, à la tête d’une nouvelle cellule chargée des affaires non résolues. Adapté des romans de Jussi Adler-Olsen.",
+   note:"Kago"}
+];
+
+const ETAGERES = [
+  {key:"", label:"À classer", todo:true},
+  {key:"moi", label:"Pour moi", btn:"Moi"},
+  {key:"compagnon", label:"Pour mon compagnon", btn:"Compagnon"},
+  {key:"deux", label:"À deux", btn:"À deux"}
+];
+
+const store = {
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+
+let classement = {};
+try{classement = JSON.parse(store.get("aregarder-classement") || "{}") || {}}catch(e){classement = {}}
+const colonne = t => classement[t.id] || t.col || "";
+
+function carte(t){
+  const c = colonne(t);
+  const initiales = esc(t.titre);
+  const meta = t.sortie
+    ? `<span class="soon">${esc(t.sortie)}</span><span>${esc(t.episodes)}</span>`
+    : `<b>${esc(t.annee)}</b><span>${esc(t.episodes)}</span>${t.extra ? `<span>${esc(t.extra)}</span>` : ""}`;
+  const boutons = ETAGERES.filter(e => e.key).map(e =>
+    `<button type="button" data-id="${esc(t.id)}" data-col="${e.key}" aria-pressed="${c === e.key}">${esc(e.btn)}</button>`).join("");
+  return `<article class="card">
+    <a class="poster" id="p-${esc(t.id)}" href="https://www.tvmaze.com/shows/${Number(t.tvmaze)}" target="_blank" rel="noopener" aria-label="Fiche de ${esc(t.titre)}">
+      <span class="ph">${initiales}</span>
+    </a>
+    <div class="body">
+      <h3 class="title">${esc(t.titre)}</h3>
+      <div class="meta">${meta}</div>
+      <p class="sum">${esc(t.resume)}</p>
+      ${t.note ? `<p class="note">${esc(t.note)}</p>` : ""}
+    </div>
+    <div class="move" role="group" aria-label="Classer ${esc(t.titre)}">${boutons}</div>
+  </article>`;
+}
+
+function rendre(){
+  const zone = document.getElementById("shelves");
+  zone.innerHTML = ETAGERES.map(e => {
+    const items = TITRES.filter(t => colonne(t) === e.key);
+    if (e.todo && !items.length) return "";
+    return `<section class="shelf${e.todo ? " todo" : ""}">
+      <div class="shelf-head"><h2>${esc(e.label)}</h2><span class="n">${items.length} ${items.length > 1 ? "titres" : "titre"}</span></div>
+      ${items.length ? `<div class="grid">${items.map(carte).join("")}</div>` : `<p class="empty">Rien pour l’instant.</p>`}
+    </section>`;
+  }).join("");
+  document.getElementById("count").textContent = `${TITRES.length} titres dans la liste`;
+  TITRES.forEach(afficherAffiche);
+}
+
+const cacheMemoire = {};
+function poserImage(t, url){
+  const box = document.getElementById("p-" + t.id);
+  if (!box || !url) return;
+  const img = new Image();
+  img.alt = "Affiche de " + t.titre;
+  img.loading = "lazy";
+  img.onload = () => {img.classList.add("ok"); box.classList.add("has-img")};
+  img.src = url;
+  box.prepend(img);
+}
+
+const file = [];
+const enCours = new Set();
+let actifs = 0;
+function afficherAffiche(t){
+  if (!t.tvmaze) return;
+  const cle = "tvm-img-" + t.tvmaze;
+  const connu = cacheMemoire[cle] || store.get(cle);
+  if (connu) {poserImage(t, connu); return}
+  if (enCours.has(t.tvmaze)) return;
+  enCours.add(t.tvmaze);
+  file.push(t); suivant();
+}
+function suivant(){
+  if (actifs >= 3 || !file.length) return;
+  const t = file.shift(); actifs++;
+  fetch("https://api.tvmaze.com/shows/" + Number(t.tvmaze))
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      const url = d && d.image ? (d.image.original || d.image.medium) : "";
+      if (url && /^https:\/\//.test(url)) {
+        cacheMemoire["tvm-img-" + t.tvmaze] = url;
+        store.set("tvm-img-" + t.tvmaze, url);
+        poserImage(t, url);
+      }
+    })
+    .catch(() => {})
+    .finally(() => {actifs--; enCours.delete(t.tvmaze); setTimeout(suivant, 150)});
+}
+
+document.getElementById("shelves").addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-col]");
+  if (!b) return;
+  const id = b.dataset.id, col = b.dataset.col;
+  classement[id] = classement[id] === col ? "" : col;
+  store.set("aregarder-classement", JSON.stringify(classement));
+  rendre();
+});
+
+rendre();
+}
+</script>
+</body>
+</html>
