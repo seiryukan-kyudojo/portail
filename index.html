@@ -75,11 +75,21 @@ button#btnNouveautes:hover{background:#f5e3d1}
 .doc .txt{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;min-width:0}
 .doc .t{font-weight:500}
 .doc .s{font-size:13px;color:var(--txt2)}
+.doc.epingle{border-color:var(--encartb);background:var(--encart)}
+.doc .punaise{color:var(--accent);margin-left:8px;vertical-align:-1px}
 .doc .ico{flex:none;align-self:center;display:inline-flex;color:var(--accent)}
 .doc button,.doc .bouton{padding:4px 12px;font-size:13px}
 .badge{font-size:12px;padding:2px 8px;border-radius:6px}
 .badge.lecture{background:var(--attf);color:var(--att)}
 .vide{color:var(--txt2);font-size:15px;padding:20px 0}
+.shinsa{background:var(--carte);border:1px solid var(--ligne);border-radius:10px;padding:14px 18px;margin-bottom:14px}
+.shinsa h3{font-size:16px;margin:0 0 8px}
+.shinsa ul{list-style:none;margin:0;padding:0}
+.shinsa li{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:12px;padding:5px 0;border-bottom:1px solid var(--ligne)}
+.shinsa li:last-child{border-bottom:0}
+.shinsa .nom{font-weight:500;min-width:220px}
+.shinsa .grade{min-width:84px;text-align:center;font-size:13px;padding:1px 10px;border-radius:999px;background:var(--encart);border:1px solid var(--encartb)}
+.shinsa .dojo{font-size:13px;color:var(--txt2)}
 .avertissement{background:var(--encart);border:1px solid var(--encartb);border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:13.5px;line-height:1.5}
 /* Prochaine séance */
 button#prochaine{grid-column:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--encartb);background:var(--encart);border-radius:10px;padding:10px 18px;text-align:center;white-space:normal;line-height:1.3}
@@ -93,14 +103,14 @@ button#prochaine:hover{border-color:var(--txt2)}
 #prochaine .pv{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:4px 12px;border-radius:999px;background:var(--carte);border:1px solid var(--encartb);font-size:13px;font-weight:600;color:var(--accent)}
 button#prochaine:hover .pv{border-color:var(--accent)}
 /* Calendrier */
-#calendrier{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:16px;z-index:11;overflow:auto}
-#calendrier .panneau{background:var(--carte);border-radius:12px;padding:16px 18px;width:100%;max-width:1600px;min-height:calc(100vh - 32px);display:flex;flex-direction:column}
+#calendrier{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:3vh 16px;z-index:11;overflow:auto}
+#calendrier .panneau{background:var(--carte);border-radius:12px;padding:16px 18px;width:min(1400px, 92vw);margin:auto;display:flex;flex-direction:column}
 #calendrier .barre-cal{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 #calendrier .barre-cal h2{flex:1;margin:0;font-size:20px;text-align:center}
 #calendrier .fleche{font-size:18px;line-height:1;padding:6px 12px}
-.grille{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:minmax(100px,1fr);border-top:1px solid var(--ligne);border-left:1px solid var(--ligne)}
+.grille{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:auto;border-top:1px solid var(--ligne);border-left:1px solid var(--ligne)}
 .grille .jsem{font-size:12px;font-weight:600;text-transform:uppercase;color:var(--txt2);padding:6px 4px;text-align:center;border-right:1px solid var(--ligne);border-bottom:1px solid var(--ligne)}
-.grille .case{padding:6px 4px;text-align:center;border-right:1px solid var(--ligne);border-bottom:1px solid var(--ligne);min-width:0}
+.grille .case{padding:6px 4px;text-align:center;border-right:1px solid var(--ligne);border-bottom:1px solid var(--ligne);min-width:0;min-height:clamp(110px, 14vh, 170px)}
 .grille .case.hors{background:var(--fond)}
 .grille .case.auj{background:var(--encart);box-shadow:inset 0 0 0 2px var(--encartb)}
 .grille .num{font-weight:600;font-size:14px}
@@ -112,6 +122,10 @@ button#prochaine:hover .pv{border-color:var(--accent)}
 .seance .st.secours{display:none}
 .seance.sans-logo .st.secours{display:block}
 .liste-cal{display:none}
+.export-cal{position:fixed;left:-10000px;top:0;width:1400px;background:#fff;padding:24px;color:#2b2a27}
+.export-cal h2{text-align:center;font-size:26px;margin:0 0 14px}
+.export-cal .grille{display:grid!important;background:#fff}
+.export-cal .case,.export-cal .case.hors{background:#fff;min-height:130px}
 .liste-cal .lj{display:flex;gap:12px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--ligne)}
 .liste-cal .lj.auj{background:var(--encart)}
 .liste-cal .ld{width:120px;flex:none;font-weight:600;font-size:14px}
@@ -141,7 +155,7 @@ button#prochaine{order:3;flex-basis:100%}
 .grille{display:none}
 .liste-cal{display:block}
 #calendrier{padding:8px}
-#calendrier .panneau{min-height:0}
+#calendrier .panneau{width:100%}
 }
 </style>
 </head>
@@ -226,6 +240,7 @@ Derniers ajouts <span class="q" id="nbNouveautes"></span>
 <button class="fleche" id="calPrec" title="Mois précédent" aria-label="Mois précédent">‹</button>
 <h2 id="titreMois"></h2>
 <button class="fleche" id="calSuiv" title="Mois suivant" aria-label="Mois suivant">›</button>
+<button id="calTelecharger" title="Télécharger le mois en image, sur fond blanc">Télécharger</button>
 <button id="calFermer">Fermer</button>
 </div>
 <div id="etatCal" class="vide cache"></div>
@@ -388,58 +403,63 @@ var vie = sectionsVie();
 var fermes = racines().concat(vie).map(function(r){ return r.code; });
 var h = '<div class="titre-toc">Ressources</div>';
 racines().forEach(function(r){ h += blocRacine(r, fermes); });
+if (vie.length) {
 h += '<div class="sep-toc"></div><div class="titre-toc">Vie du dôjô</div>';
-if (vie.length) vie.forEach(function(v){ h += blocRacine(v, fermes); });
-else VIE_DOJO.forEach(function(v){
-h += '<div class="ligne-racine"><span class="chevron"></span><a class="racine" data-vie="' + v.cle + '"><span>' + esc(v.titre) + '</span></a></div>';
-});
+vie.forEach(function(v){ h += blocRacine(v, fermes); });
+}
 $('toc').innerHTML = h;
 tous('a[data-code]', $('toc')).forEach(function(a){
 a.onclick = function(){ choisir(a.getAttribute('data-code'), true); };
-});
-tous('a[data-vie]', $('toc')).forEach(function(a){
-a.onclick = function(){ choisirVie(a.getAttribute('data-vie')); };
 });
 tous('button[data-bascule]', $('toc')).forEach(function(b){
 b.onclick = function(){ basculerRubrique(b.getAttribute('data-bascule')); };
 });
 }
 
-/* Replie ou déplie une rubrique principale (ouvrir : true / false pour forcer). */
+/* Replie ou déplie une rubrique principale (ouvrir : true / false pour forcer) ; ouvrir referme les autres. */
 function basculerRubrique(code, ouvrir){
 var g = null;
 tous('[data-groupe]', $('toc')).forEach(function(x){ if (x.getAttribute('data-groupe') === code) g = x; });
 if (!g || !g.querySelector('.enfants')) return;
 var fermer = (ouvrir === undefined) ? !g.classList.contains('ferme') : !ouvrir;
+if (!fermer) tous('[data-groupe]', $('toc')).forEach(function(x){ /* un seul dossier ouvert à la fois */
+if (x !== g && x.querySelector('.enfants') && !x.classList.contains('ferme')) {
+x.classList.add('ferme'); x.querySelector('button.chevron').setAttribute('aria-expanded', 'false');
+}
+});
 g.classList.toggle('ferme', fermer);
 g.querySelector('button.chevron').setAttribute('aria-expanded', String(!fermer));
 }
 
-/* Vie du dôjô sans lignes VIE dans l'onglet Sommaire : pages d'attente. */
-var VIE_DOJO = [
-{ cle: 'taikai', titre: 'Résultats des taikai' },
-{ cle: 'shinsa', titre: 'Résultats des shinsa' },
-{ cle: 'thematiques', titre: 'Séances thématiques' },
-{ cle: 'yuzu', titre: 'Billets de Yuzu' }
-];
+/* Section de Vie du dôjô encore vide. */
 function pageAttente(titre){
 $('titreSection').textContent = titre;
 montrer('blocTri', false);
 $('liste').innerHTML = '<div class="vide">Cette section arrive bientôt.</div>';
 if (window.innerWidth <= 720) document.querySelector('main').scrollIntoView({ behavior: 'smooth' });
 }
-function choisirVie(cle){
-var v = VIE_DOJO.filter(function(x){ return x.cle === cle; })[0];
-if (!v) return;
-courant = null;
-tous('a', $('toc')).forEach(function(a){ a.classList.toggle('actif', a.getAttribute('data-vie') === cle); });
-pageAttente(v.titre);
-}
-
 /* Texte affiché en haut d'une section. Clé = titre de la section (en minuscules) ou son code. */
 var AVERTISSEMENTS = {
 'billets de yuzu': 'Yuzu rédige ces billets bénévolement, à partir de ses connaissances et de ses recherches personnelles. Ils offrent un éclairage culturel et linguistique sur le kyudo : à lire comme une invitation à la découverte, et non comme un enseignement ou une référence absolue.'
 };
+
+/* Résultats des shinsa (onglet Shinsa) : un encadré par session, notre dojo en tête de liste. */
+var NOTRE_DOJO = 'seiryukan', resultatsShinsa = null;
+function dateLongue(iso){ var p = String(iso).split('-'); return p.length === 3 ? Number(p[2]) + ' ' + MOIS_FR[Number(p[1]) - 1] + ' ' + p[0] : iso; }
+function afficherShinsa(liste){
+var sessions = {};
+(liste || []).forEach(function(r){ (sessions[r.date] = sessions[r.date] || []).push(r); });
+var dates = Object.keys(sessions).sort().reverse();
+if (!dates.length) return '<div class="vide">Cette section arrive bientôt.</div>';
+var notre = function(r){ return String(r.dojo).toLowerCase().indexOf(NOTRE_DOJO) >= 0 ? 0 : 1; };
+return dates.map(function(d){
+var lignes = sessions[d].map(function(r, i){ return { r: r, i: i }; })
+.sort(function(a, b){ return (notre(a.r) - notre(b.r)) || (notre(a.r) ? String(a.r.dojo).localeCompare(String(b.r.dojo), 'fr') : 0) || (a.i - b.i); });
+return '<div class="shinsa"><h3>Shinsa du ' + esc(dateLongue(d)) + '</h3><ul>' + lignes.map(function(x){
+return '<li><span class="nom">' + esc(x.r.nom) + '</span><span class="grade">' + esc(x.r.grade) + '</span><span class="dojo">' + esc(x.r.dojo) + '</span></li>';
+}).join('') + '</ul></div>';
+}).join('');
+}
 
 function choisir(code, defiler, sansOuvrir){
 /* Section sans document propre (seulement des sous-sections) : on ouvre sa première sous-section. */
@@ -451,15 +471,19 @@ courant = code;
 var c = codes(), t = c[code];
 var racine = t;
 while (racine && racine.parent && c[racine.parent] && racine.parent !== CODE_VIE) racine = c[racine.parent];
-if (racine && racine.code !== code && !sansOuvrir) basculerRubrique(racine.code, true);
+if (racine && !sansOuvrir) basculerRubrique(racine.code, true);
 tous('a', $('toc')).forEach(function(a){
 a.classList.toggle('actif', a.getAttribute('data-code') === code);
 });
 $('titreSection').textContent = t.titre;
 
-var docs = trierDocs(docsDe(code));
+var docs = epinglesEnTete(trierDocs(docsDe(code)));
 var texteNote = AVERTISSEMENTS[code] || AVERTISSEMENTS[String(t.titre).trim().toLowerCase()];
 var note = texteNote ? '<div class="avertissement">' + esc(texteNote) + '</div>' : '';
+if (String(t.titre).trim().toLowerCase() === 'résultats des shinsa' && !docs.length) {
+$('titreSection').textContent = t.titre; montrer('blocTri', false);
+$('liste').innerHTML = note + afficherShinsa(resultatsShinsa); return;
+}
 if (!docs.length && t.parent === CODE_VIE && !note) { pageAttente(t.titre); return; }
 montrer('blocTri', docs.length > 0);
 if (!docs.length) { $('liste').innerHTML = note + '<div class="vide">Aucun document disponible dans cette section pour le moment.</div>'; return; }
@@ -470,7 +494,7 @@ if (d.voir) boutons += '<button data-voir="' + i + '">Voir</button> ';
 if (d.ouvrir) boutons += '<a class="bouton" target="_blank" rel="noopener" href="' + esc(d.ouvrir) + '">' +
 (d.externe ? 'Ouvrir le lien' : 'Ouvrir / télécharger') + '</a>';
 var sous = d.remarque ? esc(d.remarque) : '';
-return '<div class="doc"' + (d.ajoute ? ' title="Ajouté le ' + esc(dateFr(d.ajoute)) + '"' : '') + '><div class="info">' + iconeType(d) + '<span class="txt"><span class="t">' + esc(d.titre) + '</span>' +
+return '<div class="doc' + (estEpingle(d) ? ' epingle' : '') + '"' + (d.ajoute ? ' title="Ajouté le ' + esc(dateFr(d.ajoute)) + '"' : '') + '><div class="info">' + iconeType(d) + '<span class="txt"><span class="t">' + esc(d.titre) + (estEpingle(d) ? PUNAISE : '') + '</span>' +
 (sous ? '<span class="s">' + sous + '</span>' : '') + '</span></div>' + badge + boutons + '</div>';
 }).join('');
 tous('[data-voir]', $('liste')).forEach(function(b){
@@ -486,17 +510,33 @@ var ICONES = {
 video: '<rect x="1.5" y="3.5" width="13" height="9" rx="2"/><path d="M6.5 6v4l3.5-2z" fill="currentColor" stroke="none"/>',
 image: '<rect x="1.5" y="2.5" width="13" height="11" rx="2"/><circle cx="5.5" cy="6" r="1.3"/><path d="M2 12l4-4 3 3 2-2 3.5 3.5"/>',
 lien: '<circle cx="8" cy="8" r="2.6"/><path d="M10.6 8v1.2a1.9 1.9 0 0 0 3.8 0V8a6.4 6.4 0 1 0-2.5 5.1"/>',
-doc: '<path d="M4 1.5h5.5L13 5v9.5H4z"/><path d="M9.5 1.5V5H13M6 8.5h5M6 11h5"/>'
+doc: '<path d="M4 1.5h5.5L13 5v9.5H4z"/><path d="M9.5 1.5V5H13M6 8.5h5M6 11h5"/>',
+pdf: '<path d="M4 1.5h5.5L13 5v9.5H4z"/><path d="M9.5 1.5V5H13"/><path d="M5.5 12.5v-3h1.2a.9.9 0 0 1 0 1.8H5.5M9 9.5v3h.8a1.5 1.5 0 0 0 0-3zM12 9.5h-1.3v3M10.7 11h1"/>',
+word: '<path d="M4 1.5h5.5L13 5v9.5H4z"/><path d="M9.5 1.5V5H13M5.8 8.5l.9 4 1.3-3 1.3 3 .9-4"/>',
+tableur: '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 6h13M1.5 9.5h13M6 2.5v11M10.5 2.5v11"/>',
+diapo: '<rect x="1.5" y="2.5" width="13" height="8.5" rx="1.5"/><path d="M8 11v3M5.5 14h5M5 8.5l2-2.5 1.5 1.5 2.5-3"/>'
 };
 function iconeType(d){
 var t = String(d.type || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-var cle = /video|film/.test(t) ? 'video' : /image|photo/.test(t) ? 'image' : (/lien|site|web/.test(t) || d.externe) ? 'lien' : 'doc';
+var cle = /video|film/.test(t) ? 'video'
+: /image|photo/.test(t) ? 'image'
+: /ppt|powerpoint|presentation|diapo|slides/.test(t) ? 'diapo'
+: /excel|xls|tableau|tableur|feuille|sheet/.test(t) ? 'tableur'
+: /word|docx?\b|texte/.test(t) ? 'word'
+: /pdf/.test(t) ? 'pdf'
+: (/lien|site|web/.test(t) || d.externe) ? 'lien' : 'doc';
 return '<span class="ico" title="' + esc(d.type || '') + '"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONES[cle] + '</svg></span>';
 }
 
 /* ---------- Tri et derniers ajouts ---------- */
 function dateFr(iso){ var p = String(iso).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
 function modeTri(){ try { return localStorage.getItem(CLE_TRI) || 'recent'; } catch(e){ return 'recent'; } }
+/* Documents épinglés (colonne Épinglé de l'onglet Documents) : en tête de leur section. */
+var epingles = [];
+var PUNAISE = '<svg class="punaise" width="14" height="14" viewBox="0 0 16 16" aria-label="Épinglé"><path d="M10.5 1.5l4 4-2 1-2.6 2.6.6 3.4-1.5 1.5-3-3L2.5 15 1 13.5l3.5-3.5-3-3L3 5.5l3.4.6L9 3.5z" fill="currentColor"/></svg>';
+function estEpingle(d){ return epingles.some(function(e){ return (e.id && String(e.id) === String(d.id)) || (!e.id && e.titre === d.titre); }); }
+function epinglesEnTete(docs){ return docs.filter(estEpingle).concat(docs.filter(function(d){ return !estEpingle(d); })); }
+
 function trierDocs(docs){
 var mode = modeTri();
 return docs.slice().sort(function(a, b){
@@ -596,6 +636,9 @@ appel('calendrier', { jeton: jeton }).then(function(r){
 if (!r || !r.ok || !r.mois) { montrer('prochaine', false); return; }
 calMois[cleMois(r.mois.annee, r.mois.mois)] = r.mois;
 calDebut = { annee: r.mois.annee, mois: r.mois.mois };
+resultatsShinsa = r.shinsa || [];
+epingles = r.epingles || [];
+if (courant) choisir(courant, false, true); /* affiche les épingles dans la section ouverte */
 dessinerProchaine(r.prochaine);
 }).catch(function(e){ if (window.console) console.error(e); montrer('prochaine', false); });
 }
@@ -678,6 +721,37 @@ $('prochaine').onclick = function(){ if (calDebut) ouvrirCalendrier(calDebut.ann
 $('calPrec').onclick = function(){ var a = calVue.annee, m = calVue.mois - 1; if (m < 1) { m = 12; a--; } ouvrirCalendrier(a, m); };
 $('calSuiv').onclick = function(){ var a = calVue.annee, m = calVue.mois + 1; if (m > 12) { m = 1; a++; } ouvrirCalendrier(a, m); };
 $('calFermer').onclick = fermerCalendrier;
+
+/* Télécharger le mois en image (fond blanc, pour l'imprimer). La bibliothèque n'est chargée qu'au premier clic. */
+function chargerHtml2canvas(){
+if (window.html2canvas) return Promise.resolve();
+return new Promise(function(ok, ko){
+var sc = document.createElement('script');
+sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc);
+});
+}
+$('calTelecharger').onclick = function(){
+var mo = calMois[cleMois(calVue.annee, calVue.mois)];
+if (!mo) return;
+var b = $('calTelecharger'); b.disabled = true; b.textContent = 'Préparation…';
+var feuille = document.createElement('div');
+feuille.className = 'export-cal';
+feuille.innerHTML = '<h2>' + esc(cap(mo.nom) + ' ' + mo.annee) + '</h2><div class="grille">' + $('grilleCal').innerHTML + '</div>';
+tous('.auj', feuille).forEach(function(x){ x.classList.remove('auj'); });
+document.body.appendChild(feuille);
+chargerHtml2canvas().then(function(){
+return window.html2canvas(feuille, { backgroundColor: '#ffffff', scale: 2 });
+}).then(function(toile){
+var a = document.createElement('a');
+a.download = 'Calendrier ' + cap(mo.nom) + ' ' + mo.annee + '.png';
+a.href = toile.toDataURL('image/png');
+document.body.appendChild(a); a.click(); a.remove();
+}).catch(function(e){
+if (window.console) console.error(e);
+alert('Le téléchargement n\'a pas fonctionné. Vérifiez la connexion internet et réessayez.');
+}).then(function(){ feuille.remove(); b.disabled = false; b.textContent = 'Télécharger'; });
+};
 $('calendrier').onclick = function(e){ if (e.target === $('calendrier')) fermerCalendrier(); };
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape') fermerCalendrier(); });
 
