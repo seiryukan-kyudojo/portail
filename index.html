@@ -447,14 +447,17 @@ var AVERTISSEMENTS = {
 var NOTRE_DOJO = 'seiryukan', resultatsShinsa = null;
 /* Une ligne « Résultats du shinsa du … » dans Derniers ajouts, d'après la colonne « Ajouté le ». */
 function annoncesShinsa(){
-var section = (donnees.toc.filter(function(t){ return /shinsa/i.test(t.titre); })[0] || {}).code;
+var section = (donnees.toc.filter(estSectionShinsa)[0] || {}).code;
 if (!section || !resultatsShinsa) return [];
 var parDate = {};
 resultatsShinsa.forEach(function(r){ if (r.ajoute && (!parDate[r.date] || r.ajoute > parDate[r.date])) parDate[r.date] = r.ajoute; });
 return Object.keys(parDate).map(function(d){
-return { titre: 'Résultats du shinsa' + (d ? ' du ' + dateLongue(d) : ''), ajoute: parDate[d], sujets: [section] };
+return { titre: 'Résultats du shinsa' + (d ? ' du ' + dateCourte(d) : ''), ajoute: parDate[d], sujets: [section] };
 });
 }
+function estSectionShinsa(t){ return String(t.titre).trim().toLowerCase() === 'résultats des shinsa'; }
+var MOIS_ABR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+function dateCourte(iso){ var p = String(iso).split('-'); return p.length === 3 ? Number(p[2]) + ' ' + MOIS_ABR[Number(p[1]) - 1] + ' ' + p[0] : iso; }
 function dateLongue(iso){ var p = String(iso).split('-'); return p.length === 3 ? Number(p[2]) + ' ' + MOIS_FR[Number(p[1]) - 1] + ' ' + p[0] : iso; }
 function afficherShinsa(liste){
 var sessions = {};
@@ -490,7 +493,7 @@ $('titreSection').textContent = t.titre;
 var docs = epinglesEnTete(trierDocs(docsDe(code)));
 var texteNote = AVERTISSEMENTS[code] || AVERTISSEMENTS[String(t.titre).trim().toLowerCase()];
 var note = texteNote ? '<div class="avertissement">' + esc(texteNote) + '</div>' : '';
-if (/shinsa/i.test(t.titre)) note += afficherShinsa(resultatsShinsa); /* résultats en texte, au-dessus des documents éventuels */
+if (estSectionShinsa(t)) note += afficherShinsa(resultatsShinsa); /* résultats en texte, au-dessus des documents éventuels */
 if (!docs.length && t.parent === CODE_VIE && !note) { pageAttente(t.titre); return; }
 montrer('blocTri', docs.length > 0);
 if (!docs.length) { $('liste').innerHTML = note || '<div class="vide">Aucun document disponible dans cette section pour le moment.</div>'; return; }
