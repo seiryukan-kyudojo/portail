@@ -75,7 +75,7 @@ button#btnNouveautes:hover{background:#f5e3d1}
 .doc .txt{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;min-width:0}
 .doc .t{font-weight:500}
 .doc .s{font-size:13px;color:var(--txt2)}
-.doc.epingle{border-color:var(--encartb);background:var(--encart)}
+.doc.epingle{border-color:#e2b98f;background:#f7e2cc}
 .doc .punaise{color:var(--accent);margin-left:8px;vertical-align:-1px}
 .doc .ico{flex:none;align-self:center;display:inline-flex;color:var(--accent)}
 .doc button,.doc .bouton{padding:4px 12px;font-size:13px}
@@ -84,9 +84,11 @@ button#btnNouveautes:hover{background:#f5e3d1}
 .vide{color:var(--txt2);font-size:15px;padding:20px 0}
 .shinsa{background:var(--carte);border:1px solid var(--ligne);border-radius:10px;padding:14px 18px;margin-bottom:14px}
 .shinsa h3{font-size:16px;margin:0 0 8px}
+.shinsa li.autres{border-top:2px solid #d9b48f;margin-top:10px;padding-top:12px}
 .shinsa ul{list-style:none;margin:0;padding:0}
 .shinsa li{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:12px;padding:5px 0;border-bottom:1px solid var(--ligne)}
 .shinsa li:last-child{border-bottom:0}
+.shinsa li:has(+ li.autres){border-bottom:0}
 .shinsa .nom{font-weight:500;min-width:220px}
 .shinsa .grade{min-width:84px;text-align:center;font-size:13px;padding:1px 10px;border-radius:999px;background:var(--encart);border:1px solid var(--encartb)}
 .shinsa .dojo{font-size:13px;color:var(--txt2)}
@@ -468,8 +470,9 @@ var notre = function(r){ return String(r.dojo).toLowerCase().indexOf(NOTRE_DOJO)
 return dates.map(function(d){
 var lignes = sessions[d].map(function(r, i){ return { r: r, i: i }; })
 .sort(function(a, b){ return (notre(a.r) - notre(b.r)) || (notre(a.r) ? String(a.r.dojo).localeCompare(String(b.r.dojo), 'fr') : 0) || (a.i - b.i); });
+lignes.forEach(function(x, k){ x.r.premierAutre = k > 0 && notre(x.r) && !notre(lignes[k - 1].r); });
 return '<div class="shinsa"><h3>' + (d ? 'Shinsa du ' + esc(dateLongue(d)) : 'Shinsa (date à préciser)') + '</h3><ul>' + lignes.map(function(x){
-return '<li><span class="nom">' + esc(x.r.nom) + '</span><span class="grade">' + esc(x.r.grade) + '</span><span class="dojo">' + esc(x.r.dojo) + '</span></li>';
+return '<li' + (x.r.premierAutre ? ' class="autres"' : '') + '><span class="nom">' + esc(x.r.nom) + '</span><span class="grade">' + esc(x.r.grade) + '</span><span class="dojo">' + esc(x.r.dojo) + '</span></li>';
 }).join('') + '</ul></div>';
 }).join('');
 }
