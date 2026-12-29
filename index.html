@@ -103,6 +103,7 @@ button#prochaine:hover{border-color:var(--txt2)}
 button#prochaine{position:relative}
 .coin{position:absolute;top:6px;right:8px;font-size:10.5px;line-height:1.2;color:var(--txt2);font-weight:400;text-transform:none;letter-spacing:0;text-align:right;max-width:45%}
 .grille .case{position:relative}
+.grille .coin.gauche{right:auto;left:8px;text-align:left}
 .liste-cal .coin{position:static;display:block;margin-top:2px;text-align:left;max-width:none}
 #prochaine .coin{top:auto;bottom:10px;left:12px;right:auto;text-align:left;max-width:80px}
 #prochaine .pt{font-size:14px;font-weight:400}
@@ -701,6 +702,15 @@ var vus = [];
 seances.forEach(function(s){ if (s.lieu && !s.annulee && vus.indexOf(s.lieu) < 0) vus.push(s.lieu); });
 return vus.length ? '<span class="coin">' + esc(vus.join(' · ')) + '</span>' : '';
 }
+/* Dans une case à deux séances de lieux différents : lieu de gauche à gauche, lieu de droite à droite. */
+function coinsCase(seances){
+var actives = seances.filter(function(s){ return !s.annulee; });
+if (seances.length === 2 && actives.length === 2 && actives[0].lieu !== actives[1].lieu) {
+return (actives[0].lieu ? '<span class="coin gauche">' + esc(actives[0].lieu) + '</span>' : '') +
+(actives[1].lieu ? '<span class="coin">' + esc(actives[1].lieu) + '</span>' : '');
+}
+return coinLieu(seances);
+}
 function dessinerProchaine(p){
 var h;
 if (!p) {
@@ -746,7 +756,7 @@ for (i = 0; i < decalage; i++) h += '<div class="case hors"></div>';
 for (var d = 1; d <= nbJours; d++) {
 var iso = cleMois(mo.annee, mo.mois) + '-' + (d < 10 ? '0' : '') + d;
 var j = parDate[iso];
-h += '<div class="case' + (iso === auj ? ' auj' : '') + '"><div class="num">' + d + '</div>' + (j ? coinLieu(j.seances) + seancesHtml(j.seances, false) : '') + '</div>';
+h += '<div class="case' + (iso === auj ? ' auj' : '') + '"><div class="num">' + d + '</div>' + (j ? coinsCase(j.seances) + seancesHtml(j.seances, false) : '') + '</div>';
 }
 var reste = (decalage + nbJours) % 7;
 if (reste) for (i = reste; i < 7; i++) h += '<div class="case hors"></div>';
