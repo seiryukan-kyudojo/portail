@@ -75,8 +75,6 @@ button#btnNouveautes:hover{background:#f5e3d1}
 .doc .txt{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;min-width:0}
 .doc .t{font-weight:500}
 .doc .s{font-size:13px;color:var(--txt2)}
-.doc.epingle{border-color:#e2b98f;background:#f7e2cc}
-.doc .punaise{color:var(--accent);margin-left:8px;vertical-align:-1px}
 .doc .ico{flex:none;align-self:center;display:inline-flex;color:var(--accent)}
 .doc button,.doc .bouton{padding:4px 12px;font-size:13px}
 .badge{font-size:12px;padding:2px 8px;border-radius:6px}
@@ -99,6 +97,11 @@ button#prochaine:hover{border-color:var(--txt2)}
 #prochaine .pl{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 #prochaine .pd{font-size:14px;font-weight:600}
 #prochaine img{width:64px;height:64px;object-fit:contain;margin-top:6px}
+#prochaine .ps{display:flex;justify-content:center;gap:14px}
+#prochaine .pu{display:flex;flex-direction:column;align-items:center;gap:2px;flex:1 1 0;min-width:0}
+#prochaine .ps.plusieurs img{width:48px;height:48px}
+#prochaine .plieu,.seance .sl{display:block;color:var(--txt2);font-size:11.5px;line-height:1.25}
+#prochaine .plieu svg,.seance .sl svg{display:inline;vertical-align:-1px;margin-right:3px}
 #prochaine .pt{font-size:14px;font-weight:400}
 #prochaine .pc{font-size:13px;color:var(--txt2)}
 #prochaine .pa{font-size:12px;color:#a32d2d;margin-top:12px}
@@ -120,6 +123,12 @@ button#prochaine:hover .pv{border-color:var(--accent)}
 .seance img{width:clamp(56px, 10vh, 104px);height:clamp(56px, 10vh, 104px);object-fit:contain;display:block;margin:2px auto}
 .seance .st{font-weight:600;font-size:13.5px;line-height:1.25}
 .seance .sc{color:var(--txt2);font-size:13px;line-height:1.25}
+.seance .sl{font-size:11px;margin-top:2px}
+.seances.plusieurs{display:flex;gap:6px;align-items:flex-start}
+.seances.plusieurs .seance{flex:1 1 0;min-width:0}
+.seances.plusieurs .seance img{width:clamp(40px, 7vh, 72px);height:clamp(40px, 7vh, 72px)}
+.seances.plusieurs .seance .st{font-size:12.5px}
+.seances.plusieurs .seance .sc{font-size:12px}
 .seance.annulee .st{color:#a32d2d}
 .seance .st.secours{display:none}
 .seance.sans-logo .st.secours{display:block}
@@ -131,8 +140,11 @@ button#prochaine:hover .pv{border-color:var(--accent)}
 .liste-cal .lj{display:flex;gap:12px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--ligne)}
 .liste-cal .lj.auj{background:var(--encart)}
 .liste-cal .ld{width:120px;flex:none;font-weight:600;font-size:14px}
-.liste-cal .ls{flex:1;display:flex;flex-wrap:wrap;gap:12px}
-.liste-cal .seance{display:flex;align-items:center;gap:8px;margin:0;text-align:left}
+.liste-cal .ls{flex:1}
+.liste-cal .seances,.liste-cal .seances.plusieurs{display:flex;flex-direction:column;gap:8px}
+.liste-cal .seance{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:10px;align-items:center;margin:0;text-align:left}
+.liste-cal .seance img{grid-column:1;grid-row:1 / span 2}
+.liste-cal .seance .st,.liste-cal .seance .stxt{grid-column:2}
 .liste-cal .seance img{width:44px;height:44px;margin:0;order:-1}
 /* Visionneuse */
 #visionneuse{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;flex-direction:column;padding:16px;z-index:10}
@@ -338,16 +350,20 @@ jeton = null; ecrireJeton(null); ecranConnexion();
 /* ---------- Portail ---------- */
 function charger(){
 montrer('connexion', false); montrer('chargement', true);
-appel('chargerPortail', { jeton: jeton }).then(function(r){
+/* Le calendrier apporte aussi les réglages des dossiers (groupe, visibilité, message) : on attend les deux. */
+var cal = appel('calendrier', { jeton: jeton }).catch(function(e){ if (window.console) console.error(e); return null; });
+Promise.all([appel('chargerPortail', { jeton: jeton }), cal]).then(function(res){
+var r = res[0];
 montrer('chargement', false);
 if (!r.ok) { jeton = null; ecrireJeton(null); ecranConnexion(); return; }
 donnees = r;
+recevoirCalendrier(res[1]);
 montrer('connexion', false); montrer('portail', true);
 $('qui').textContent = r.nom; montrer('qui', true); montrer('btnDeco', true);
 dessinerToc();
 dessinerNouveautes();
-chargerCalendrier();
-var premier = racines()[0];
+if (calDebut) dessinerProchaine(res[1].prochaine); else montrer('prochaine', false);
+var premier = premiereSection();
 if (premier) choisir(premier.code, false, true);
 else {
 $('titreSection').textContent = '';
@@ -364,12 +380,21 @@ function total(code, profondeur){
 profondeur = profondeur || 0;
 if (profondeur > 10) return 0;
 var n = docsDe(code).length;
-donnees.toc.forEach(function(t){ if (t.parent === code && t.code !== code) n += total(t.code, profondeur + 1); });
+donnees.toc.forEach(function(t){ if (t.parent === code && t.code !== code && reglage(t.code).visible !== false) n += total(t.code, profondeur + 1); });
 return n;
 }
 var CODE_VIE = 'vie'; /* code de la ligne « Vie du dôjô » dans l'onglet Sommaire */
-function racines(){ var c = codes(); return donnees.toc.filter(function(t){ return (!t.parent || !c[t.parent]) && t.code !== CODE_VIE && total(t.code) > 0; }).sort(trier); }
-function enfants(code){ return donnees.toc.filter(function(t){ return t.parent === code && t.code !== code && total(t.code) > 0; }).sort(trier); }
+/* Réglages des dossiers (colonnes Groupe, Visible et Message de l'onglet Sommaire). */
+var dossiers = {};
+function reglage(code){ return dossiers[code] || {}; }
+/* Un dossier est masqué si sa ligne ou celle d'un dossier parent indique Visible = Non. */
+function estVisible(code){
+var c = codes(), t = c[code], n = 0;
+while (t && n++ < 10) { if (reglage(t.code).visible === false) return false; t = c[t.parent]; }
+return true;
+}
+function racines(){ var c = codes(); return donnees.toc.filter(function(t){ return (!t.parent || !c[t.parent]) && t.code !== CODE_VIE && estVisible(t.code) && total(t.code) > 0; }).sort(trier); }
+function enfants(code){ return donnees.toc.filter(function(t){ return t.parent === code && t.code !== code && estVisible(t.code) && total(t.code) > 0; }).sort(trier); }
 
 function lienToc(t, classe){
 var n = total(t.code); /* documents du dossier et de ses sous-dossiers */
@@ -397,21 +422,50 @@ return h + '</div>';
 }
 
 /* « Vie du dôjô » = les sections dont le Parent est VIE dans l'onglet Sommaire (affichées même vides). */
-function sectionsVie(){ return donnees.toc.filter(function(t){ return t.parent === CODE_VIE && t.code !== CODE_VIE; }).sort(trier); }
+function sectionsVie(){ return estVisible(CODE_VIE) ? donnees.toc.filter(function(t){ return t.parent === CODE_VIE && t.code !== CODE_VIE && estVisible(t.code); }).sort(trier) : []; }
+
+/* Groupes du menu, dans l'ordre : Vie du dôjô, Ressources (colonne Groupe vide), puis les autres groupes. */
+var GROUPE_DEFAUT = 'Ressources';
+function groupesMenu(){
+var liste = [], parNom = {};
+var vie = sectionsVie();
+if (vie.length) liste.push({ titre: (codes()[CODE_VIE] || {}).titre || 'Vie du dôjô', dossiers: vie });
+racines().forEach(function(r){
+var nom = reglage(r.code).groupe || GROUPE_DEFAUT;
+var cle = nom.toLowerCase();
+if (!parNom[cle]) { parNom[cle] = { titre: nom, dossiers: [] }; }
+parNom[cle].dossiers.push(r);
+});
+var autres = Object.keys(parNom).filter(function(k){ return k !== GROUPE_DEFAUT.toLowerCase(); });
+if (parNom[GROUPE_DEFAUT.toLowerCase()]) liste.push(parNom[GROUPE_DEFAUT.toLowerCase()]);
+autres.forEach(function(k){ liste.push(parNom[k]); });
+return liste;
+}
+/* À la connexion : le premier dossier du menu qui a un contenu. */
+function premiereSection(){
+var tousDossiers = [];
+groupesMenu().forEach(function(g){ tousDossiers = tousDossiers.concat(g.dossiers); });
+return tousDossiers.filter(function(t){ return total(t.code) > 0 || reglage(t.code).message || estSectionShinsa(t); })[0] || tousDossiers[0];
+}
 
 function dessinerToc(){
-var vie = sectionsVie();
+var groupes = groupesMenu();
 /* à la connexion, tous les dossiers sont repliés */
-var fermes = racines().concat(vie).map(function(r){ return r.code; });
-var h = '<div class="titre-toc">Ressources</div>';
-racines().forEach(function(r){ h += blocRacine(r, fermes); });
-if (vie.length) {
-h += '<div class="sep-toc"></div><div class="titre-toc">Vie du dôjô</div>';
-vie.forEach(function(v){ h += blocRacine(v, fermes); });
-}
+var fermes = [];
+groupes.forEach(function(g){ g.dossiers.forEach(function(r){ fermes.push(r.code); }); });
+var h = '';
+groupes.forEach(function(g, i){
+h += (i ? '<div class="sep-toc"></div>' : '') + '<div class="titre-toc">' + esc(g.titre) + '</div>';
+g.dossiers.forEach(function(r){ h += blocRacine(r, fermes); });
+});
 $('toc').innerHTML = h;
 tous('a[data-code]', $('toc')).forEach(function(a){
-a.onclick = function(){ choisir(a.getAttribute('data-code'), true); };
+a.onclick = function(){
+var code = a.getAttribute('data-code');
+/* Dossier qui contient des sous-dossiers : on reste sur le menu pour les voir (téléphone). */
+var aSous = a.classList.contains('racine') && enfants(code).length > 0;
+choisir(code, !aSous);
+};
 });
 tous('button[data-bascule]', $('toc')).forEach(function(b){
 b.onclick = function(){ basculerRubrique(b.getAttribute('data-bascule')); };
@@ -434,16 +488,12 @@ g.querySelector('button.chevron').setAttribute('aria-expanded', String(!fermer))
 }
 
 /* Section de Vie du dôjô encore vide. */
-function pageAttente(titre){
+function pageAttente(titre, defiler){
 $('titreSection').textContent = titre;
 montrer('blocTri', false);
 $('liste').innerHTML = '<div class="vide">Cette section arrive bientôt.</div>';
-if (window.innerWidth <= 720) document.querySelector('main').scrollIntoView({ behavior: 'smooth' });
+if (defiler && window.innerWidth <= 720) document.querySelector('main').scrollIntoView({ behavior: 'smooth' });
 }
-/* Texte affiché en haut d'une section. Clé = titre de la section (en minuscules) ou son code. */
-var AVERTISSEMENTS = {
-'billets de yuzu': 'Yuzu rédige ces billets bénévolement, à partir de ses connaissances et de ses recherches personnelles. Ils offrent un éclairage culturel et linguistique sur le kyudo : à lire comme une invitation à la découverte, et non comme un enseignement ou une référence absolue.'
-};
 
 /* Résultats des shinsa (onglet Shinsa) : un encadré par session, notre dojo en tête de liste. */
 var NOTRE_DOJO = 'seiryukan', resultatsShinsa = null;
@@ -493,13 +543,13 @@ a.classList.toggle('actif', a.getAttribute('data-code') === code);
 });
 $('titreSection').textContent = t.titre;
 
-var docs = epinglesEnTete(trierDocs(docsDe(code)));
-var texteNote = AVERTISSEMENTS[code] || AVERTISSEMENTS[String(t.titre).trim().toLowerCase()];
-var note = texteNote ? '<div class="avertissement">' + esc(texteNote) + '</div>' : '';
+var docs = trierDocs(docsDe(code));
+var texteNote = reglage(code).message; /* colonne Message de l'onglet Sommaire */
+var note = texteNote ? '<div class="avertissement">' + esc(texteNote).replace(/\n/g, '<br>') + '</div>' : '';
 if (estSectionShinsa(t)) note += afficherShinsa(resultatsShinsa); /* résultats en texte, au-dessus des documents éventuels */
-if (!docs.length && t.parent === CODE_VIE && !note) { pageAttente(t.titre); return; }
+if (!docs.length && t.parent === CODE_VIE && !note) { pageAttente(t.titre, defiler); return; }
 montrer('blocTri', docs.length > 0);
-if (!docs.length) { $('liste').innerHTML = note || '<div class="vide">Aucun document disponible dans cette section pour le moment.</div>'; return; }
+if (!docs.length) { $('liste').innerHTML = note || '<div class="vide">Aucun document disponible dans cette section pour le moment.</div>'; descendre(defiler); return; }
 $('liste').innerHTML = note + docs.map(function(d, i){
 var badge = (d.externe || d.telechargement) ? '' : '<span class="badge lecture">Lecture seule</span>';
 var boutons = '';
@@ -507,15 +557,18 @@ if (d.voir) boutons += '<button data-voir="' + i + '">Voir</button> ';
 if (d.ouvrir) boutons += '<a class="bouton" target="_blank" rel="noopener" href="' + esc(d.ouvrir) + '">' +
 (d.externe ? 'Ouvrir le lien' : 'Ouvrir / télécharger') + '</a>';
 var sous = d.remarque ? esc(d.remarque) : '';
-return '<div class="doc' + (estEpingle(d) ? ' epingle' : '') + '"' + (d.ajoute ? ' title="Ajouté le ' + esc(dateFr(d.ajoute)) + '"' : '') + '><div class="info">' + iconeType(d) + '<span class="txt"><span class="t">' + esc(d.titre) + (estEpingle(d) ? PUNAISE : '') + '</span>' +
+return '<div class="doc"' + (d.ajoute ? ' title="Ajouté le ' + esc(dateFr(d.ajoute)) + '"' : '') + '><div class="info">' + iconeType(d) + '<span class="txt"><span class="t">' + esc(d.titre) + '</span>' +
 (sous ? '<span class="s">' + sous + '</span>' : '') + '</span></div>' + badge + boutons + '</div>';
 }).join('');
 tous('[data-voir]', $('liste')).forEach(function(b){
 b.onclick = function(){ var d = docs[Number(b.getAttribute('data-voir'))]; voir(d); };
 });
-/* Sur téléphone, la liste est sous la table des matières : on y descend après un clic. */
-if (defiler && window.innerWidth <= 720) document.querySelector('main').scrollIntoView({ behavior: 'smooth' });
-else window.scrollTo(0, 0);
+descendre(defiler);
+}
+/* Sur téléphone, la liste est sous la table des matières : on y descend après un clic sur un sous-dossier. */
+function descendre(defiler){
+if (window.innerWidth > 720) window.scrollTo(0, 0);
+else if (defiler) document.querySelector('main').scrollIntoView({ behavior: 'smooth' });
 }
 
 /* ---------- Mini icônes selon le type de document ---------- */
@@ -544,11 +597,6 @@ return '<span class="ico" title="' + esc(d.type || '') + '"><svg width="18" heig
 /* ---------- Tri et derniers ajouts ---------- */
 function dateFr(iso){ var p = String(iso).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
 function modeTri(){ try { return localStorage.getItem(CLE_TRI) || 'recent'; } catch(e){ return 'recent'; } }
-/* Documents épinglés (colonne Épinglé de l'onglet Documents) : en tête de leur section. */
-var epingles = [];
-var PUNAISE = '<svg class="punaise" width="14" height="14" viewBox="0 0 16 16" aria-label="Épinglé"><path d="M10.5 1.5l4 4-2 1-2.6 2.6.6 3.4-1.5 1.5-3-3L2.5 15 1 13.5l3.5-3.5-3-3L3 5.5l3.4.6L9 3.5z" fill="currentColor"/></svg>';
-function estEpingle(d){ return epingles.some(function(e){ return (e.id && String(e.id) === String(d.id)) || (!e.id && e.titre === d.titre); }); }
-function epinglesEnTete(docs){ return docs.filter(estEpingle).concat(docs.filter(function(d){ return !estEpingle(d); })); }
 
 function trierDocs(docs){
 var mode = modeTri();
@@ -579,19 +627,19 @@ return noms.join(' › ');
 function dessinerNouveautes(){
 var c = codes(), limite = new Date(Date.now() - JOURS_NOUVEAUTES * 864e5).toISOString().slice(0, 10);
 var recents = donnees.docs.concat(annoncesShinsa())
-.filter(function(d){ return d.ajoute && d.ajoute >= limite && d.sujets.some(function(s){ return c[s]; }); })
+.filter(function(d){ return d.ajoute && d.ajoute >= limite && d.sujets.some(function(s){ return c[s] && estVisible(s); }); })
 .sort(function(a, b){ return a.ajoute < b.ajoute ? 1 : a.ajoute > b.ajoute ? -1 : 0; })
 .slice(0, window.innerWidth <= 720 ? NB_NOUVEAUTES_TEL : 80);
 if (!recents.length) { montrer('nouveautes', false); return; }
 $('listeNouveautes').innerHTML = recents.map(function(d, i){
-var section = d.sujets.filter(function(s){ return c[s]; })[0];
+var section = d.sujets.filter(function(s){ return c[s] && estVisible(s); })[0];
 return '<li title="Ajouté le ' + esc(dateFr(d.ajoute)) + '">' + esc(dateFr(d.ajoute).slice(0, 5)) + ' — <a data-i="' + i + '"><em>' + esc(d.titre) + '</em></a>' +
 ' <span class="q">dans ' + esc(cheminSection(section)) + '</span></li>';
 }).join('');
 tous('a', $('listeNouveautes')).forEach(function(a){
 a.onclick = function(){
 var d = recents[Number(a.getAttribute('data-i'))];
-choisir(d.sujets.filter(function(s){ return c[s]; })[0], true);
+choisir(d.sujets.filter(function(s){ return c[s] && estVisible(s); })[0], true);
 };
 });
 appliquerEtatNouveautes();
@@ -644,18 +692,16 @@ function imgLogo(s){
 return s.logo ? '<img src="' + esc(s.logo) + '" alt="" onerror="if(this.parentNode)this.parentNode.classList.add(\'sans-logo\');this.remove()">' : '';
 }
 
-function chargerCalendrier(){
-appel('calendrier', { jeton: jeton }).then(function(r){
-if (!r || !r.ok || !r.mois) { montrer('prochaine', false); return; }
+function recevoirCalendrier(r){
+if (!r || !r.ok || !r.mois) return;
 calMois[cleMois(r.mois.annee, r.mois.mois)] = r.mois;
 calDebut = { annee: r.mois.annee, mois: r.mois.mois };
 resultatsShinsa = r.shinsa || [];
-epingles = r.epingles || [];
-if (courant) choisir(courant, false, true); /* affiche les épingles dans la section ouverte */
-dessinerProchaine(r.prochaine);
-}).catch(function(e){ if (window.console) console.error(e); montrer('prochaine', false); });
+dossiers = r.dossiers || {};
 }
 
+var EPINGLE_LIEU = '<svg width="11" height="11" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 15s5-5.2 5-9A5 5 0 0 0 3 6c0 3.8 5 9 5 9z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="6" r="1.8" fill="currentColor"/></svg>';
+function lieuHtml(s, classe){ return s.lieu ? '<span class="' + classe + '">' + EPINGLE_LIEU + esc(s.lieu) + '</span>' : ''; }
 function dessinerProchaine(p){
 var h;
 if (!p) {
@@ -663,10 +709,10 @@ h = '<span class="pl">Prochaine séance</span><span class="pt">Aucune séance pr
 } else {
 var sans = p.sansSeance.map(function(x){ return 'le ' + x.libelle; });
 h = '<span class="pl">Prochaine séance</span><span class="pd">' + esc(cap(p.libelle)) + '</span>' +
-p.seances.map(function(x){
-return imgLogo(x) + '<span class="pt">' + esc(x.texte) + '</span>' +
-(x.commentaire ? '<span class="pc">' + esc(x.commentaire) + '</span>' : '');
-}).join('') +
+'<span class="ps' + (p.seances.length > 1 ? ' plusieurs' : '') + '">' + p.seances.map(function(x){
+return '<span class="pu">' + imgLogo(x) + '<span class="pt">' + esc(x.texte) + '</span>' +
+(x.commentaire ? '<span class="pc">' + esc(x.commentaire) + '</span>' : '') + lieuHtml(x, 'plieu') + '</span>';
+}).join('') + '</span>' +
 (sans.length ? '<span class="pa">Pas de séance ' + esc(listeFr(sans)) + '</span>' : '');
 }
 h += '<span class="pv"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 7h12M5 1.5v3M11 1.5v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Calendrier</span>';
@@ -677,14 +723,14 @@ if (donnees) dessinerNouveautes(); /* la hauteur de l'en-tête a pu changer */
 
 /* dansListe : sur téléphone, le texte est toujours écrit ; dans la grille, la séance ordinaire et l'annulation n'ont que leur logo. */
 function seancesHtml(liste, dansListe){
-return liste.map(function(s){
+return '<div class="seances' + (liste.length > 1 ? ' plusieurs' : '') + '">' + liste.map(function(s){
 var logoSeul = !dansListe && s.annulee;
 var classe = 'seance' + (s.annulee ? ' annulee' : '') + (s.logo ? '' : ' sans-logo');
-var titre = s.texte + (s.commentaire ? ' : ' + s.commentaire : '');
+var titre = s.texte + (s.commentaire ? ' : ' + s.commentaire : '') + (s.lieu ? ' (' + s.lieu + ')' : '');
 return '<div class="' + classe + '" title="' + esc(titre) + '">' +
 '<div class="st' + (logoSeul ? ' secours' : '') + '">' + esc(s.texte) + '</div>' + imgLogo(s) +
-(s.commentaire ? '<div class="sc">' + esc(s.commentaire) + '</div>' : '') + '</div>';
-}).join('');
+'<div class="stxt">' + (s.commentaire ? '<div class="sc">' + esc(s.commentaire) + '</div>' : '') + lieuHtml(s, 'sl') + '</div></div>';
+}).join('') + '</div>';
 }
 
 function dessinerMois(mo){
@@ -716,6 +762,7 @@ return '<div class="lj' + (j.date === auj ? ' auj' : '') + '"><div class="ld">' 
 
 function ouvrirCalendrier(a, m){
 calVue = { annee: a, mois: m };
+if ($('calendrier').classList.contains('cache')) empiler('calendrier');
 montrer('calendrier', true);
 var k = cleMois(a, m);
 if (calMois[k]) { dessinerMois(calMois[k]); return; }
@@ -728,7 +775,7 @@ calMois[k] = r.mois;
 if (calVue.annee === a && calVue.mois === m) dessinerMois(r.mois);
 }).catch(function(){ $('etatCal').textContent = 'Le serveur ne répond pas. Réessayez dans un instant.'; });
 }
-function fermerCalendrier(){ montrer('calendrier', false); }
+function fermerCalendrier(){ if (!depiler('calendrier')) montrer('calendrier', false); }
 
 $('prochaine').onclick = function(){ if (calDebut) ouvrirCalendrier(calDebut.annee, calDebut.mois); };
 $('calPrec').onclick = function(){ var a = calVue.annee, m = calVue.mois - 1; if (m < 1) { m = 12; a--; } ouvrirCalendrier(a, m); };
@@ -766,16 +813,40 @@ alert('Le téléchargement n\'a pas fonctionné. Vérifiez la connexion internet
 }).then(function(){ feuille.remove(); b.disabled = false; b.textContent = 'Télécharger'; });
 };
 $('calendrier').onclick = function(e){ if (e.target === $('calendrier')) fermerCalendrier(); };
-document.addEventListener('keydown', function(e){ if (e.key === 'Escape') fermerCalendrier(); });
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && $('visionneuse').classList.contains('cache') && !$('calendrier').classList.contains('cache')) fermerCalendrier(); });
 
 /* ---------- Visionneuse ---------- */
+/* Le cadre est recréé à chaque ouverture : changer son adresse ajouterait des pas à l'historique du navigateur. */
 function voir(d){
 $('titreVision').textContent = d.titre;
-$('cadre').src = d.voir;
+var ancien = $('cadre'), cadre = document.createElement('iframe');
+cadre.id = 'cadre'; cadre.setAttribute('allow', 'autoplay; fullscreen'); cadre.setAttribute('allowfullscreen', '');
+cadre.src = d.voir;
+ancien.parentNode.replaceChild(cadre, ancien);
+empiler('visionneuse');
 montrer('visionneuse', true);
 }
-$('btnFermer').onclick = function(){ $('cadre').src = 'about:blank'; montrer('visionneuse', false); };
-document.addEventListener('keydown', function(e){ if (e.key === 'Escape') $('btnFermer').click(); });
+function cacherVision(){
+var ancien = $('cadre'), vide = document.createElement('iframe');
+vide.id = 'cadre'; vide.setAttribute('allow', 'autoplay; fullscreen'); vide.setAttribute('allowfullscreen', '');
+ancien.parentNode.replaceChild(vide, ancien);
+montrer('visionneuse', false);
+}
+$('btnFermer').onclick = function(){ if (!depiler('visionneuse')) cacherVision(); };
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !$('visionneuse').classList.contains('cache')) $('btnFermer').click(); });
+
+/* ---------- Bouton « retour » du téléphone ou du navigateur ----------
+   Ouvrir un document ou le calendrier ajoute une étape à l'historique : « retour » le referme
+   au lieu de quitter le portail. */
+function empiler(nom){ try { history.pushState({ couche: nom }, ''); } catch(e){} }
+function depiler(nom){
+if (history.state && history.state.couche === nom) { history.back(); return true; } /* la fermeture se fait dans popstate */
+return false;
+}
+window.addEventListener('popstate', function(){
+if (!$('visionneuse').classList.contains('cache')) cacherVision();
+else if (!$('calendrier').classList.contains('cache')) montrer('calendrier', false);
+});
 
 /* ---------- Démarrage ---------- */
 if (ADRESSE_SCRIPT.indexOf('/exec') < 0) {
