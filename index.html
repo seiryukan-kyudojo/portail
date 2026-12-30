@@ -402,7 +402,8 @@ function enfants(code){ return donnees.toc.filter(function(t){ return t.parent =
 
 function lienToc(t, classe){
 var n = total(t.code); /* documents du dossier et de ses sous-dossiers */
-return '<a class="' + classe + '" data-code="' + esc(t.code) + '"><span>' + esc(t.titre) + '</span>' +
+var bulle = reglage(t.code).infobulle; /* colonne Infobulle de l'onglet Sommaire */
+return '<a class="' + classe + '" data-code="' + esc(t.code) + '"' + (bulle ? ' title="' + esc(bulle) + '"' : '') + '><span>' + esc(t.titre) + '</span>' +
 (n ? '<span class="nb">' + n + '</span>' : '') + '</a>';
 }
 
