@@ -400,9 +400,14 @@ return true;
 function racines(){ var c = codes(); return donnees.toc.filter(function(t){ return (!t.parent || !c[t.parent]) && t.code !== CODE_VIE && estVisible(t.code) && total(t.code) > 0; }).sort(trier); }
 function enfants(code){ return donnees.toc.filter(function(t){ return t.parent === code && t.code !== code && estVisible(t.code) && total(t.code) > 0; }).sort(trier); }
 
+/* Infobulles des dossiers (clé = code du dossier, en minuscules). */
+var INFOBULLES = {
+'tech': 'Shahō, shagi',
+'thai-kidosa': 'Kihon no shisei et kihon no dōsa'
+};
 function lienToc(t, classe){
 var n = total(t.code); /* documents du dossier et de ses sous-dossiers */
-var bulle = reglage(t.code).infobulle; /* colonne Infobulle de l'onglet Sommaire */
+var bulle = INFOBULLES[t.code];
 return '<a class="' + classe + '" data-code="' + esc(t.code) + '"' + (bulle ? ' title="' + esc(bulle) + '"' : '') + '><span>' + esc(t.titre) + '</span>' +
 (n ? '<span class="nb">' + n + '</span>' : '') + '</a>';
 }
